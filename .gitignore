@@ -27,3 +27,11 @@ web-build/
 # Editor
 .vscode/
 .idea/
+
+# Local Expo scaffolds
+civicpulse-citizen/citizen-app/
+civicpulse-worker/worker-app/
+
+# Local agent / design tool config
+.gemini/
+.impeccable/

@@ -4,163 +4,950 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CivicPulse — Admin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:      #07111f; --surface:  #0c1928; --surface2: #112238; --surface3: #172d47;
-  --blue:    #1565ff; --blue-lt:  #4d87ff; --teal: #00bfa5;
-  --amber:   #f5a623; --green: #00c851; --red: #ff4757; --purple: #9c6dff;
-  --text:    #dde4f0; --muted: #647a9b; --border: #172d47; --radius: 10px;
+  --bg:           #f7f6f3;
+  --surface:      #ffffff;
+  --surface-alt:  #f1f0ec;
+  --surface-hover:#eae8e1;
+  --border:       #e2e0d8;
+  --border-strong:#cbc8be;
+
+  --text:         #1b1c1a;
+  --text-muted:   #5b5d56;
+  --text-subtle:  #6b6d66;
+
+  --accent:       #1f4e79;
+  --accent-hover: #173d60;
+  --accent-soft:  #eaf0f6;
+  --accent-border:#b8cce0;
+
+  --pending:      #9a6000;
+  --pending-soft: #fdf5e6;
+  --pending-bdr:  #e8cfa0;
+
+  --assigned:     #1f4e79;
+  --assigned-soft:#eaf0f6;
+  --assigned-bdr: #b8cce0;
+
+  --progress:     #1b6b5f;
+  --progress-soft:#e6f2f0;
+  --progress-bdr: #b0d4ce;
+
+  --resolved:     #1e6b3a;
+  --resolved-soft:#ebf5ee;
+  --resolved-bdr: #b5d9c2;
+
+  --high:         #b54708;
+  --high-soft:    #fef3eb;
+  --high-bdr:     #f2ceb4;
+
+  --critical:     #b42318;
+  --critical-soft:#fdf0ee;
+  --critical-bdr: #ebbab5;
+
+  --cluster:      #5b4585;
+  --cluster-soft: #f3eff8;
+  --cluster-bdr:  #d2c6e5;
+
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(27, 28, 26, 0.05);
+  --shadow-md: 0 8px 28px rgba(27, 28, 26, 0.12);
 }
 
-body { background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif; font-size:13px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+::selection { background: var(--accent-soft); color: var(--accent); }
 
-/* NAV */
-.nav { display:flex; align-items:center; padding:0 24px; height:52px; background:var(--surface); border-bottom:1px solid var(--border); flex-shrink:0; justify-content:space-between; }
-.nav-left { display:flex; align-items:center; gap:16px; }
-.wordmark { font-size:14px; font-weight:900; letter-spacing:3px; color:var(--text); }
-.nav-badge { display:flex; align-items:center; gap:5px; border:1px solid var(--border); border-radius:20px; padding:3px 10px; font-size:10px; font-weight:700; color:var(--muted); letter-spacing:1.2px; }
-.live-dot { width:6px; height:6px; border-radius:50%; background:var(--green); animation:pulse-dot 1.4s ease-in-out infinite; }
-@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
-.nav-right { display:flex; align-items:center; gap:8px; }
-.nav-btn { padding:6px 14px; border-radius:8px; font-size:12px; font-weight:600; border:1px solid var(--border); background:var(--surface2); color:var(--text); cursor:pointer; transition:background .15s; }
-.nav-btn:hover { background:var(--surface3); }
-.nav-btn-primary { background:var(--blue); border-color:var(--blue); color:#fff; }
-.nav-btn-primary:hover { background:var(--blue-lt); }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
 
-/* STATS */
-.stats { display:grid; grid-template-columns:repeat(6,1fr); border-bottom:1px solid var(--border); flex-shrink:0; }
-.stat { padding:12px 18px; border-right:1px solid var(--border); }
-.stat:last-child { border-right:none; }
-.stat-value { font-size:22px; font-weight:800; line-height:1; }
-.stat-label { font-size:9px; color:var(--muted); letter-spacing:1.5px; font-weight:700; text-transform:uppercase; margin-top:2px; }
+button, input, select, textarea { font-family: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.icon-sm { width: 13px; height: 13px; }
+.icon-lg { width: 20px; height: 20px; }
+
+/* TOP BAR */
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 20px;
+  height: 54px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wordmark {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.nav-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+}
+.nav-role {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.nav-pill-live {
+  background: var(--resolved-soft);
+  border-color: var(--resolved-bdr);
+  color: var(--resolved);
+}
+.nav-pill-cluster {
+  display: none;
+  background: var(--cluster-soft);
+  border-color: var(--cluster-bdr);
+  color: var(--cluster);
+}
+.nav-pill-cluster.show { display: inline-flex; }
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+  white-space: nowrap;
+}
+.nav-btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+.nav-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.nav-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+/* SUMMARY STRIP */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.stat {
+  padding: 11px 20px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat:last-child { border-right: none; }
+.stat-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
 
 /* CLUSTER ALERT BANNER */
-.cluster-banner { display:none; align-items:center; gap:10px; padding:10px 20px; background:#9c6dff18; border-bottom:1px solid #9c6dff44; flex-shrink:0; cursor:pointer; }
-.cluster-banner.show { display:flex; }
-.cluster-banner:hover { background:#9c6dff22; }
-.cb-icon { font-size:18px; }
-.cb-text { flex:1; font-size:13px; font-weight:600; color:var(--purple); }
-.cb-count { font-size:11px; font-weight:700; background:#9c6dff33; border:1px solid var(--purple); border-radius:20px; padding:2px 10px; color:var(--purple); }
-.cb-arrow { color:var(--purple); font-size:18px; }
+.cluster-banner {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  background: var(--cluster-soft);
+  border-bottom: 1px solid var(--cluster-bdr);
+  color: var(--cluster);
+  flex-shrink: 0;
+  cursor: pointer;
+  width: 100%;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  text-align: left;
+  transition: background 0.12s;
+}
+.cluster-banner.show { display: flex; }
+.cluster-banner:hover { background: #ebe4f5; }
+.cb-text { flex: 1; font-size: 12px; font-weight: 600; color: var(--cluster); }
+.cb-count {
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--cluster-bdr);
+  border-radius: 999px;
+  padding: 2px 9px;
+  color: var(--cluster);
+  font-variant-numeric: tabular-nums;
+}
 
-/* MAIN */
-.main { display:grid; grid-template-columns:380px 1fr 340px; flex:1; overflow:hidden; }
+/* MAIN WORKSPACE */
+.main {
+  display: grid;
+  grid-template-columns: 370px minmax(260px, 1fr) 360px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
 
-/* PANEL HEAD */
-.panel-head { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-bottom:1px solid var(--border); background:var(--surface); flex-shrink:0; }
-.panel-head-title { font-size:10px; font-weight:700; letter-spacing:2px; color:var(--muted); }
-.panel-head-count { font-size:10px; font-weight:700; color:var(--blue-lt); background:#1565ff22; border:1px solid var(--blue); border-radius:20px; padding:2px 8px; }
+/* PANEL HEADER */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.panel-head-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.panel-head-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
 
-/* TABS inside list col */
-.list-tabs { display:flex; border-bottom:1px solid var(--border); background:var(--surface); flex-shrink:0; }
-.list-tab { flex:1; padding:9px 4px; text-align:center; font-size:11px; font-weight:700; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:all .15s; letter-spacing:.5px; }
-.list-tab.active { color:var(--text); border-bottom-color:var(--blue); }
-.list-tab.cluster-tab.active { color:var(--purple); border-bottom-color:var(--purple); }
+/* LIST COLUMN */
+.list-col {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  min-height: 0;
+  overflow: hidden;
+}
+.list-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 12px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.list-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  border: 0;
+  background: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.12s, border-color 0.12s;
+}
+.list-tab:hover { color: var(--text); }
+.list-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.list-tab.cluster-tab.active { color: var(--cluster); border-bottom-color: var(--cluster); }
+.tab-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.list-tab.active .tab-count { background: var(--accent-soft); color: var(--accent); }
+.list-tab.cluster-tab.active .tab-count { background: var(--cluster-soft); color: var(--cluster); }
 
-/* FILTER BAR */
-.filters { display:flex; gap:6px; padding:8px 12px; background:var(--surface); border-bottom:1px solid var(--border); flex-shrink:0; overflow-x:auto; }
-.filter-btn { padding:4px 12px; border-radius:20px; font-size:10px; font-weight:700; border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; white-space:nowrap; letter-spacing:1px; transition:all .15s; }
-.filter-btn.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+.filters {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.filter-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.filter-btn:hover { background: var(--surface-alt); color: var(--text); }
+.filter-btn.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #fff;
+}
 
-/* LIST */
-.list-col { display:flex; flex-direction:column; border-right:1px solid var(--border); overflow:hidden; }
-.issue-list { overflow-y:auto; flex:1; }
+.issue-list {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
 
-/* ISSUE ROW */
-.issue-card { display:flex; padding:13px 14px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .12s; }
-.issue-card:hover { background:var(--surface2); }
-.issue-card.selected { background:var(--surface2); border-left:3px solid var(--blue); }
-.issue-sev-bar { width:3px; border-radius:2px; margin-right:10px; flex-shrink:0; align-self:stretch; }
-.issue-body { flex:1; min-width:0; }
-.issue-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; gap:6px; }
-.issue-cat { font-weight:700; font-size:13px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.issue-desc { font-size:11px; color:var(--muted); margin-bottom:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.issue-foot { display:flex; align-items:center; gap:6px; }
-.badge { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:20px; border-width:1px; border-style:solid; font-size:9px; font-weight:700; letter-spacing:1px; white-space:nowrap; }
-.dot { width:4px; height:4px; border-radius:50%; }
+/* LIST ROWS */
+.issue-card, .cluster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.issue-card:hover, .cluster-card:hover { background: var(--bg); }
+.issue-card.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+.cluster-card.selected {
+  background: var(--cluster-soft);
+  box-shadow: inset 0 0 0 1px var(--cluster-bdr);
+}
+.row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.row-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.cat-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.issue-card.selected .cat-icon {
+  background: var(--surface);
+  color: var(--accent);
+}
+.issue-cat {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.issue-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.issue-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.row-time {
+  font-size: 11px;
+  color: var(--text-subtle);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 
-/* CLUSTER ROW extras */
-.cluster-card { display:flex; padding:13px 14px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .12s; border-left:3px solid transparent; }
-.cluster-card:hover { background:var(--surface2); }
-.cluster-card.selected { background:var(--surface2); border-left-color:var(--purple); }
-.cluster-pill { background:#9c6dff22; border:1px solid var(--purple); border-radius:20px; padding:2px 8px; font-size:9px; font-weight:700; color:var(--purple); letter-spacing:1px; white-space:nowrap; }
+/* BADGES */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.cluster-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--cluster-soft);
+  border: 1px solid var(--cluster-bdr);
+  color: var(--cluster);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 
-/* MAP */
-.map-col { position:relative; overflow:hidden; background:var(--surface); display:flex; flex-direction:column; }
-.map-placeholder { flex:1; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; color:var(--muted); }
-.map-placeholder-icon { font-size:40px; opacity:.3; }
+/* MAP COLUMN */
+.map-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  min-height: 0;
+  overflow: hidden;
+}
+.map-placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 32px;
+  text-align: center;
+  color: var(--text-muted);
+  background-image:
+    linear-gradient(to right, rgba(203, 200, 190, 0.25) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(203, 200, 190, 0.25) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.map-empty-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  max-width: 340px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.map-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.map-empty-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.map-empty-sub { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.live-map {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: none;
+}
+.live-map.show { display: block; }
 
-/* DETAIL */
-.detail-col { border-left:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
-.detail-body { overflow-y:auto; flex:1; padding:20px; }
-.detail-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--muted); padding:40px; text-align:center; }
-.detail-empty-icon { font-size:36px; opacity:.4; }
-.divider { height:1px; background:var(--border); margin:16px 0; }
-.detail-label { font-size:9px; font-weight:700; color:var(--muted); letter-spacing:2px; margin-bottom:6px; text-transform:uppercase; }
-.detail-value { font-size:13px; color:var(--text); line-height:1.55; }
-.detail-cat { font-size:20px; font-weight:800; color:var(--text); margin-bottom:8px; }
+/* DETAIL COLUMN */
+.detail-col {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.detail-body {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+}
+.detail-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-muted);
+  padding: 32px;
+  text-align: center;
+}
+.detail-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.divider { height: 1px; background: var(--border); margin: 18px 0; }
+.detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.detail-value {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.55;
+}
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.detail-cat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.detail-cat {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+.callout-cluster {
+  background: var(--cluster-soft);
+  border: 1px solid var(--cluster-bdr);
+  border-radius: var(--radius);
+  padding: 11px 12px;
+  margin-bottom: 14px;
+}
+.callout-cluster-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cluster);
+  margin-bottom: 2px;
+}
+.callout-cluster-text { font-size: 12px; color: var(--text); }
 
-/* CLUSTER DETAIL EXTRAS */
-.cluster-detail-header { background:linear-gradient(135deg,#9c6dff18,#1565ff11); border:1px solid #9c6dff33; border-radius:var(--radius); padding:16px; margin-bottom:16px; }
-.cluster-badge { display:inline-flex; align-items:center; gap:6px; background:#9c6dff22; border:1px solid var(--purple); border-radius:20px; padding:3px 10px; font-size:10px; font-weight:700; color:var(--purple); margin-bottom:10px; }
-.cluster-title { font-size:16px; font-weight:800; color:var(--text); line-height:1.4; margin-bottom:8px; }
-.cluster-pattern { font-size:12px; color:var(--purple); font-weight:600; }
-.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.info-card { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
-.info-card-label { font-size:9px; color:var(--muted); letter-spacing:1.5px; font-weight:700; margin-bottom:3px; }
-.info-card-val { font-size:12px; color:var(--text); line-height:1.4; }
-.child-issue-row { display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--surface2); border-radius:8px; margin-bottom:6px; border:1px solid var(--border); }
-.child-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
-.child-text { flex:1; font-size:12px; color:var(--text); }
-.child-id { font-size:10px; color:var(--muted); font-family:monospace; }
-.rec-box { background:#1565ff11; border:1px solid #1565ff33; border-radius:8px; padding:12px 14px; }
-.rec-label { font-size:9px; color:var(--blue-lt); letter-spacing:1.5px; font-weight:700; margin-bottom:4px; }
-.rec-text { font-size:13px; color:var(--text); line-height:1.55; }
+/* CLUSTER DETAIL */
+.cluster-detail-header {
+  background: var(--cluster-soft);
+  border: 1px solid var(--cluster-bdr);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.cluster-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  margin: 8px 0 4px;
+}
+.cluster-pattern {
+  font-size: 12px;
+  color: var(--cluster);
+  font-weight: 500;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.info-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.info-card-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+.info-card-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.child-issue-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: var(--radius);
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+}
+.child-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.child-text { flex: 1; font-size: 12px; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.child-id { font-size: 11px; color: var(--text-subtle); }
+
+.rec-box {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  padding: 12px 13px;
+}
+.rec-label { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+.rec-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+.verify-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 12px;
+}
+
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.map-link:hover { text-decoration: underline; }
 
 /* DETAIL ACTIONS */
-.detail-actions { padding:14px 16px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:7px; flex-shrink:0; }
-.action-btn { padding:11px 16px; border-radius:10px; font-size:13px; font-weight:700; border:1px solid var(--border); cursor:pointer; transition:all .15s; width:100%; }
-.action-primary { background:var(--blue); border-color:var(--blue); color:#fff; }
-.action-primary:hover { background:var(--blue-lt); }
-.action-cluster { background:var(--purple); border-color:var(--purple); color:#fff; }
-.action-cluster:hover { opacity:.85; }
-.action-secondary { background:var(--surface2); color:var(--muted); }
-.action-secondary:hover { background:var(--surface3); color:var(--text); }
-.action-danger { background:#ff475712; border-color:var(--red); color:var(--red); }
-.action-success { background:#00c85122; border-color:var(--green); color:var(--green); }
-.btn-row { display:flex; gap:7px; }
-.btn-row .action-btn { flex:1; }
+.detail-actions {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  width: 100%;
+}
+.action-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.action-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.action-cluster { background: var(--cluster); border-color: var(--cluster); color: #fff; }
+.action-cluster:hover { background: #4c3970; border-color: #4c3970; }
+.action-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.action-secondary:hover { background: var(--surface-alt); }
+.action-danger { background: var(--critical-soft); border-color: var(--critical-bdr); color: var(--critical); }
+.action-danger:hover { background: #fae2de; }
+.action-success { background: var(--resolved-soft); border-color: var(--resolved-bdr); color: var(--resolved); }
+.action-success:hover { background: #dceee2; }
+.btn-row { display: flex; gap: 8px; }
+.btn-row .action-btn { flex: 1; }
 
-/* MODAL */
-.modal-overlay { position:fixed; inset:0; background:rgba(7,17,31,.85); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity .2s; }
-.modal-overlay.show { opacity:1; pointer-events:all; }
-.modal { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px; width:420px; max-width:95vw; }
-.modal-title { font-size:16px; font-weight:800; color:var(--text); margin-bottom:3px; }
-.modal-sub { font-size:12px; color:var(--muted); margin-bottom:18px; }
-.field-label { font-size:10px; font-weight:700; color:var(--muted); letter-spacing:1.5px; margin-bottom:5px; text-transform:uppercase; }
-select, textarea, input[type="text"], input[type="password"] { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:12px; font-family:inherit; outline:none; transition:border .15s; }
-select:focus, textarea:focus, input:focus { border-color:var(--blue); }
-select option { background:var(--surface2); }
-.lb-row { display:flex; align-items:center; gap:12px; padding:10px 4px; border-bottom:1px solid var(--border); }
-.lb-rank { width:24px; font-weight:800; color:var(--muted); font-size:13px; text-align:center; }
-.lb-name { flex:1; font-size:14px; font-weight:600; color:var(--text); }
-.lb-streak { font-size:12px; color:#ff6d00; margin-right:8px; }
-.lb-points { font-size:14px; font-weight:800; color:var(--amber); }
-.lb-empty { text-align:center; color:var(--muted); font-size:13px; padding:24px 0; }
-.modal-actions { display:flex; gap:8px; margin-top:4px; }
-.modal-actions button { flex:1; padding:11px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; border:1px solid var(--border); }
-#modal-confirm { background:var(--blue); color:#fff; border-color:var(--blue); }
-#modal-cancel  { background:var(--surface2); color:var(--muted); }
+/* EMPTY LIST STATE */
+.empty-state {
+  padding: 44px 24px;
+  text-align: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.empty-state-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.empty-state-sub { font-size: 12px; line-height: 1.5; max-width: 260px; }
+
+/* MODALS */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(27, 28, 26, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease-out;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  width: 420px;
+  max-width: 100%;
+  box-shadow: var(--shadow-md);
+}
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.015em; }
+.modal-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.modal-close {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+}
+.modal-close:hover { background: var(--surface-alt); color: var(--text); }
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+select, textarea, input[type="text"], input[type="password"] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 8px 11px;
+  font-size: 13px;
+  margin-bottom: 13px;
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+select:focus, textarea:focus, input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+textarea { resize: vertical; min-height: 76px; }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.modal-actions button {
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+.modal-actions button:hover { background: var(--surface-alt); }
+.modal-actions .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.modal-actions .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+/* LEADERBOARD */
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.lb-row:last-child { border-bottom: none; }
+.lb-rank {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.lb-rank-top { background: var(--pending-soft); color: var(--pending); border: 1px solid var(--pending-bdr); }
+.lb-name { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-streak { font-size: 11px; font-weight: 600; color: var(--high); background: var(--high-soft); border: 1px solid var(--high-bdr); border-radius: 999px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
+.lb-points { font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.lb-empty { text-align: center; color: var(--text-muted); font-size: 13px; padding: 24px 0; }
 
 /* TOAST */
-.toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--surface); border:1px solid var(--border); color:var(--text); padding:9px 20px; border-radius:8px; font-size:13px; font-weight:600; opacity:0; transition:all .25s; z-index:200; white-space:nowrap; }
-.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--text);
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 200;
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast-success { background: var(--resolved); }
+.toast-error { background: var(--critical); }
+.toast-warn { background: var(--pending); }
 
-::-webkit-scrollbar { width:4px; height:4px; }
-::-webkit-scrollbar-track { background:transparent; }
-::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+/* SCROLLBARS */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-subtle); background-clip: content-box; }
+
+/* RESPONSIVE */
+@media (max-width: 1120px) {
+  .main { grid-template-columns: 320px 1fr; }
+  .map-col { display: none; }
+}
+@media (max-width: 820px) {
+  body { overflow: auto; height: auto; min-height: 100%; }
+  .nav { height: auto; flex-wrap: wrap; padding: 10px 16px; }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat { border-bottom: 1px solid var(--border); }
+  .main { grid-template-columns: 1fr; overflow: visible; }
+  .list-col { border-right: none; border-bottom: 1px solid var(--border); max-height: 55vh; }
+  .detail-col { border-left: none; }
+}
 </style>
 </head>
 <body>
@@ -168,157 +955,265 @@ select option { background:var(--surface2); }
 <!-- NAV -->
 <nav class="nav">
   <div class="nav-left">
-    <span class="wordmark">CIVICPULSE</span>
-    <div class="nav-badge"><div class="live-dot"></div> LIVE</div>
-    <div class="nav-badge" style="color:var(--muted)">ADMIN</div>
-    <div class="nav-badge" style="color:var(--purple);border-color:#9c6dff44" id="cluster-nav-badge" style="display:none">🧠 AI CLUSTERING ON</div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+      </span>
+      <span class="wordmark">CivicPulse</span>
+    </div>
+    <span class="nav-divider" aria-hidden="true"></span>
+    <span class="nav-role">Admin</span>
+    <span class="nav-pill nav-pill-live"><span class="status-dot"></span>Live</span>
+    <span class="nav-pill nav-pill-cluster" id="cluster-nav-badge">AI clustering active</span>
   </div>
   <div class="nav-right">
-    <button class="nav-btn" onclick="openLeaderboardModal()">🏆 Leaderboard</button>
-    <button class="nav-btn" onclick="openAddWorkerModal()">+ Add Worker</button>
-    <button class="nav-btn" onclick="fetchAll()">↻ Refresh</button>
-    <button class="nav-btn nav-btn-primary" onclick="exportCSV()">↓ Export CSV</button>
+    <button class="nav-btn" type="button" onclick="openLeaderboardModal()">
+      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      Leaderboard
+    </button>
+    <button class="nav-btn" type="button" onclick="openAddWorkerModal()">
+      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      Add worker
+    </button>
+    <button class="nav-btn" type="button" onclick="fetchAll()">
+      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      Refresh
+    </button>
+    <button class="nav-btn nav-btn-primary" type="button" onclick="exportCSV()">
+      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      Export CSV
+    </button>
   </div>
 </nav>
 
 <!-- STATS -->
-<div class="stats">
-  <div class="stat"><div class="stat-value" id="s-total" style="color:var(--text)">—</div><div class="stat-label">Total issues</div></div>
-  <div class="stat"><div class="stat-value" id="s-pending" style="color:var(--amber)">—</div><div class="stat-label">Pending</div></div>
-  <div class="stat"><div class="stat-value" id="s-inprogress" style="color:var(--blue-lt)">—</div><div class="stat-label">In progress</div></div>
-  <div class="stat"><div class="stat-value" id="s-resolved" style="color:var(--green)">—</div><div class="stat-label">Resolved</div></div>
-  <div class="stat"><div class="stat-value" id="s-critical" style="color:var(--red)">—</div><div class="stat-label">Critical</div></div>
-  <div class="stat"><div class="stat-value" id="s-clusters" style="color:var(--purple)">—</div><div class="stat-label">AI clusters</div></div>
+<div class="stats" aria-label="Summary statistics">
+  <div class="stat"><div class="stat-label">Total issues</div><div class="stat-value" id="s-total">—</div></div>
+  <div class="stat"><div class="stat-label">Pending</div><div class="stat-value" id="s-pending" style="color:var(--pending)">—</div></div>
+  <div class="stat"><div class="stat-label">In progress</div><div class="stat-value" id="s-inprogress" style="color:var(--accent)">—</div></div>
+  <div class="stat"><div class="stat-label">Resolved</div><div class="stat-value" id="s-resolved" style="color:var(--resolved)">—</div></div>
+  <div class="stat"><div class="stat-label">Critical</div><div class="stat-value" id="s-critical" style="color:var(--critical)">—</div></div>
+  <div class="stat"><div class="stat-label">AI clusters</div><div class="stat-value" id="s-clusters" style="color:var(--cluster)">—</div></div>
 </div>
 
 <!-- CLUSTER ALERT BANNER -->
-<div class="cluster-banner" id="cluster-banner" onclick="switchListTab('clusters')">
-  <span class="cb-icon">⚠️</span>
+<button class="cluster-banner" type="button" id="cluster-banner" onclick="switchListTab('clusters')">
+  <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.7 7.3 9.8 10"/><path d="M17.3 7.3 14.2 10"/><path d="m6.7 16.7 3.1-2.7"/><path d="m17.3 16.7-3.1-2.7"/></svg>
   <span class="cb-text" id="cluster-banner-text">AI detected clustered issues requiring attention</span>
   <span class="cb-count" id="cluster-banner-count">0 clusters</span>
-  <span class="cb-arrow">›</span>
-</div>
+  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+</button>
 
 <!-- MAIN -->
-<div class="main">
+<main class="main">
 
   <!-- LEFT: LIST -->
-  <div class="list-col">
-    <div class="list-tabs">
-      <div class="list-tab active"    id="tab-issues"   onclick="switchListTab('issues')">Issues</div>
-      <div class="list-tab cluster-tab" id="tab-clusters" onclick="switchListTab('clusters')">🧠 Clusters</div>
+  <section class="list-col" aria-label="Reports and clusters">
+    <div class="list-tabs" role="tablist">
+      <button class="list-tab active" type="button" role="tab" aria-selected="true" id="tab-issues" onclick="switchListTab('issues')">
+        Issues <span class="tab-count" id="tab-issues-count">0</span>
+      </button>
+      <button class="list-tab cluster-tab" type="button" role="tab" aria-selected="false" id="tab-clusters" onclick="switchListTab('clusters')">
+        AI Clusters <span class="tab-count" id="tab-clusters-count">0</span>
+      </button>
     </div>
-    <div class="filters" id="filter-bar">
-      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
-      <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
-      <button class="filter-btn" onclick="setFilter('assigned',this)">Assigned</button>
-      <button class="filter-btn" onclick="setFilter('in_progress',this)">In Progress</button>
-      <button class="filter-btn" onclick="setFilter('resolved',this)">Resolved</button>
-      <button class="filter-btn" onclick="setFilter('5',this)">🔴 Critical</button>
+    <div class="filters" id="filter-bar" aria-label="Filter issues">
+      <button class="filter-btn active" type="button" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" type="button" onclick="setFilter('pending', this)">Pending</button>
+      <button class="filter-btn" type="button" onclick="setFilter('assigned', this)">Assigned</button>
+      <button class="filter-btn" type="button" onclick="setFilter('in_progress', this)">In progress</button>
+      <button class="filter-btn" type="button" onclick="setFilter('resolved', this)">Resolved</button>
+      <button class="filter-btn" type="button" onclick="setFilter('5', this)">Critical</button>
     </div>
     <div class="issue-list" id="issue-list"></div>
-  </div>
+  </section>
 
   <!-- CENTRE: MAP -->
-  <div class="map-col">
+  <section class="map-col" aria-label="Live map">
     <div class="panel-head">
-      <span class="panel-head-title">LIVE MAP</span>
+      <span class="panel-head-title">Map overview</span>
       <span class="panel-head-count" id="map-count">0 pins</span>
     </div>
-    <div class="map-placeholder">
-      <div class="map-placeholder-icon">🗺️</div>
-      <div>Connect to Firestore to see live issue pins</div>
-      <div style="font-size:11px;margin-top:4px">Add your Google Maps API key to enable the map</div>
+    <div class="map-placeholder" id="map-placeholder">
+      <div class="map-empty-card">
+        <div class="map-empty-icon" aria-hidden="true">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>
+        </div>
+        <div class="map-empty-title" id="map-empty-title">Map view not configured</div>
+        <div class="map-empty-sub" id="map-empty-sub">Paste your Google Maps API key into <code>GOOGLE_MAPS_API_KEY</code> in <code>index.html</code> to plot live issue pins and clusters. You can still open any item's exact coordinates in Google Maps from the detail panel.</div>
+      </div>
     </div>
-  </div>
+    <div id="live-map" class="live-map" aria-label="Interactive issue map"></div>
+  </section>
 
   <!-- RIGHT: DETAIL -->
-  <div class="detail-col">
+  <aside class="detail-col" aria-label="Selected item details">
     <div class="panel-head">
-      <span class="panel-head-title" id="detail-panel-title">DETAIL</span>
+      <span class="panel-head-title" id="detail-panel-title">Details</span>
     </div>
     <div class="detail-body" id="detail-body">
       <div class="detail-empty">
-        <div class="detail-empty-icon">📋</div>
-        <div style="font-weight:700;color:var(--text)">Select an item</div>
-        <div style="font-size:12px">Click any issue or cluster to review and assign</div>
+        <div class="detail-empty-icon" aria-hidden="true">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+        </div>
+        <div class="empty-state-title">No item selected</div>
+        <div class="empty-state-sub">Choose an issue or cluster from the list to inspect details and assign work.</div>
       </div>
     </div>
     <div class="detail-actions" id="detail-actions" style="display:none"></div>
-  </div>
-</div>
+  </aside>
+</main>
 
 <!-- ASSIGN MODAL -->
-<div class="modal-overlay" id="modal">
-  <div class="modal">
-    <div class="modal-title" id="modal-title">Assign issue</div>
-    <div class="modal-sub"  id="modal-sub">Choose a worker</div>
-    <div class="field-label">Worker</div>
+<div class="modal-overlay" id="modal" onclick="handleOverlayClick(event, closeModal)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="modal-title">Assign issue</div>
+        <div class="modal-sub" id="modal-sub">Choose a worker</div>
+      </div>
+      <button class="modal-close" type="button" aria-label="Close" onclick="closeModal()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <label class="field-label" for="worker-select">Worker</label>
     <select id="worker-select"><option value="">Loading workers…</option></select>
-    <div class="field-label">Note to worker (optional)</div>
-    <textarea id="worker-note" rows="3" placeholder="e.g. Bring heavy equipment. Access from north side."></textarea>
+    <label class="field-label" for="worker-note">Note to worker (optional)</label>
+    <textarea id="worker-note" rows="3" placeholder="e.g. Bring cold-mix asphalt. Access from north side."></textarea>
     <div class="modal-actions">
-      <button id="modal-cancel"  onclick="closeModal()">Cancel</button>
-      <button id="modal-confirm" onclick="assignSelected()">Assign</button>
+      <button type="button" id="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button type="button" class="btn-primary" id="modal-confirm" onclick="assignSelected()">Assign</button>
     </div>
   </div>
 </div>
 
 <!-- ADD WORKER MODAL -->
-<div class="modal-overlay" id="worker-modal">
-  <div class="modal">
-    <div class="modal-title">Add a worker</div>
-    <div class="modal-sub">Creates a login the worker uses in the Worker App</div>
-    <div class="field-label">Full name</div>
-    <input type="text" id="nw-name" placeholder="e.g. Ravi Kumar">
-    <div class="field-label">Username</div>
-    <input type="text" id="nw-username" placeholder="e.g. r.kumar" autocomplete="off">
-    <div class="field-label">Temporary password</div>
-    <input type="password" id="nw-password" placeholder="At least 4 characters" autocomplete="new-password">
+<div class="modal-overlay" id="worker-modal" onclick="handleOverlayClick(event, closeWorkerModal)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="worker-modal-title">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="worker-modal-title">Add worker</div>
+        <div class="modal-sub">Creates login credentials for the Worker App</div>
+      </div>
+      <button class="modal-close" type="button" aria-label="Close" onclick="closeWorkerModal()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <label class="field-label" for="nw-name">Full name</label>
+    <input type="text" id="nw-name" placeholder="e.g. Ravi Kumar" />
+    <label class="field-label" for="nw-username">Username</label>
+    <input type="text" id="nw-username" placeholder="e.g. r.kumar" autocomplete="off" />
+    <label class="field-label" for="nw-password">Temporary password</label>
+    <input type="password" id="nw-password" placeholder="At least 4 characters" autocomplete="new-password" />
     <div class="modal-actions">
-      <button onclick="closeWorkerModal()">Cancel</button>
-      <button class="nav-btn-primary" style="background:var(--blue);border-color:var(--blue);color:#fff" onclick="submitNewWorker()">Create worker</button>
+      <button type="button" onclick="closeWorkerModal()">Cancel</button>
+      <button type="button" class="btn-primary" onclick="submitNewWorker()">Create worker</button>
     </div>
   </div>
 </div>
 
 <!-- LEADERBOARD MODAL -->
-<div class="modal-overlay" id="leaderboard-modal">
-  <div class="modal" style="width:460px">
-    <div class="modal-title">🏆 Citizen Leaderboard</div>
-    <div class="modal-sub">Top reporters, ranked by points</div>
-    <div id="lb-list" style="max-height:420px;overflow-y:auto;margin-bottom:14px">
+<div class="modal-overlay" id="leaderboard-modal" onclick="handleOverlayClick(event, closeLeaderboardModal)">
+  <div class="modal" style="width:460px" role="dialog" aria-modal="true" aria-labelledby="lb-modal-title">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="lb-modal-title">Citizen leaderboard</div>
+        <div class="modal-sub">Top reporters ranked by points</div>
+      </div>
+      <button class="modal-close" type="button" aria-label="Close" onclick="closeLeaderboardModal()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="lb-list" style="max-height:380px;overflow-y:auto;margin-bottom:12px">
       <div class="lb-empty">Loading…</div>
     </div>
     <div class="modal-actions">
-      <button onclick="closeLeaderboardModal()" style="flex:1">Close</button>
+      <button type="button" onclick="closeLeaderboardModal()">Close</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const API = 'https://civicpulse-s6ax.onrender.com';
 
+// Paste your Google Maps JavaScript API key below (leave empty to show the setup card)
+const GOOGLE_MAPS_API_KEY = 'AIzaSyCYkQL3Ds0qWSCDIV1PnlND7aWBcm-DNiU';
+
 // ── STATE ──────────────────────────────────────────────────────────────────────
-let allIssues   = [];
-let allClusters = [];
-let selected    = null;   // { type: 'issue'|'cluster', data: {...} }
-let listMode    = 'issues'; // 'issues' | 'clusters'
+let allIssues     = [];
+let allClusters   = [];
+let selected      = null;     // { type: 'issue'|'cluster', data: {...} }
+let listMode      = 'issues'; // 'issues' | 'clusters'
 let currentFilter = 'all';
 
-const SEV_COLORS = ['','#00c851','#64dd17','#f5a623','#ff6d00','#ff4757'];
-const STATUS_COLORS = { pending:'#f5a623', assigned:'#1565ff', in_progress:'#00bfa5', resolved:'#00c851', rejected:'#ff4757' };
-const CAT_ICONS = { Pothole:'🕳️', Trash:'🗑️', Streetlight:'💡', 'Water Leak':'💧', Other:'⚠️' };
+const SEV_META = [
+  null,
+  { color: 'var(--resolved)', bg: 'var(--resolved-soft)', bdr: 'var(--resolved-bdr)', label: 'Low' },
+  { color: 'var(--progress)', bg: 'var(--progress-soft)', bdr: 'var(--progress-bdr)', label: 'Moderate' },
+  { color: 'var(--pending)',  bg: 'var(--pending-soft)',  bdr: 'var(--pending-bdr)',  label: 'Notable' },
+  { color: 'var(--high)',     bg: 'var(--high-soft)',     bdr: 'var(--high-bdr)',     label: 'High' },
+  { color: 'var(--critical)', bg: 'var(--critical-soft)', bdr: 'var(--critical-bdr)', label: 'Critical' },
+];
+
+const STATUS_META = {
+  pending:     { color: 'var(--pending)',  bg: 'var(--pending-soft)',  bdr: 'var(--pending-bdr)',  label: 'Pending' },
+  assigned:    { color: 'var(--assigned)', bg: 'var(--assigned-soft)', bdr: 'var(--assigned-bdr)', label: 'Assigned' },
+  in_progress: { color: 'var(--progress)', bg: 'var(--progress-soft)', bdr: 'var(--progress-bdr)', label: 'In progress' },
+  resolved:    { color: 'var(--resolved)', bg: 'var(--resolved-soft)', bdr: 'var(--resolved-bdr)', label: 'Resolved' },
+  rejected:    { color: 'var(--critical)', bg: 'var(--critical-soft)', bdr: 'var(--critical-bdr)', label: 'Rejected' },
+};
+
+const CAT_SVGS = {
+  'Pothole':     '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/><path d="M10 15h4"/></svg>',
+  'Trash':       '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>',
+  'Streetlight': '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg>',
+  'Water Leak':  '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+  'Other':       '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+};
+
+function escapeHtml(val) {
+  return String(val ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[ch]));
+}
+
+function sevBadge(sev) {
+  const m = SEV_META[sev] || { color: 'var(--text-muted)', bg: 'var(--surface-alt)', bdr: 'var(--border)', label: 'Unknown' };
+  return `<span class="badge" style="color:${m.color};background:${m.bg};border-color:${m.bdr}">Sev ${escapeHtml(sev)}/5 · ${m.label}</span>`;
+}
+
+function statusBadge(status) {
+  const m = STATUS_META[status] || { color: 'var(--text-muted)', bg: 'var(--surface-alt)', bdr: 'var(--border)', label: (status || 'Unknown').replace('_', ' ') };
+  return `<span class="badge" style="color:${m.color};background:${m.bg};border-color:${m.bdr}"><span class="badge-dot"></span>${escapeHtml(m.label)}</span>`;
+}
+
+function catIcon(category) {
+  return CAT_SVGS[category] || CAT_SVGS['Other'];
+}
 
 // ── TOAST ──────────────────────────────────────────────────────────────────────
-function toast(msg, color='var(--text)') {
+let toastTimer;
+function toast(msg, tone = '') {
   const el = document.getElementById('toast');
-  el.textContent = msg; el.style.borderColor = color;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 3000);
+  el.textContent = msg;
+  el.className = 'toast show' + (tone ? ` toast-${tone}` : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
+
+// ── MODALS ─────────────────────────────────────────────────────────────────────
+function handleOverlayClick(event, closeFn) {
+  if (event.target === event.currentTarget) closeFn();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeModal();
+    closeWorkerModal();
+    closeLeaderboardModal();
+  }
+});
 
 // ── FETCH ──────────────────────────────────────────────────────────────────────
 async function fetchAll() {
@@ -334,7 +1229,7 @@ async function fetchAll() {
   } catch {
     allIssues   = getDemoIssues();
     allClusters = getDemoClusters();
-    toast('Using demo data — backend not reachable', 'var(--amber)');
+    toast('Showing sample data — server unreachable', 'warn');
   }
   renderAll();
 }
@@ -346,12 +1241,28 @@ function getDemoIssues() {
     { id:'def67890', category:'Pothole', severity:4, status:'pending', description:'Deep pothole near MG Road junction, water-filled.', latitude:18.5210, longitude:73.8571, createdAt:new Date(Date.now()-7200000).toISOString(), clusterId:'clust001', clusterTitle:'Road surface degradation on MG Road' },
     { id:'ghi11111', category:'Pothole', severity:4, status:'pending', description:'Series of potholes on MG Road stretch.', latitude:18.5197, longitude:73.8560, createdAt:new Date(Date.now()-9000000).toISOString(), clusterId:'clust001', clusterTitle:'Road surface degradation on MG Road' },
     { id:'jkl22222', category:'Streetlight', severity:3, status:'assigned', description:'Three consecutive streetlights non-functional on Baner Road.', latitude:18.5600, longitude:73.7800, createdAt:new Date(Date.now()-14400000).toISOString(), workerId:'worker_001' },
-    { id:'mno33333', category:'Trash',    severity:2, status:'resolved', description:'Uncollected waste pile outside Kothrud society.', latitude:18.5074, longitude:73.8077, createdAt:new Date(Date.now()-86400000).toISOString() },
+    { id:'mno33333', category:'Trash', severity:2, status:'resolved', description:'Uncollected waste pile outside Kothrud society.', latitude:18.5074, longitude:73.8077, createdAt:new Date(Date.now()-86400000).toISOString() },
   ];
 }
 function getDemoClusters() {
   return [
-    { id:'clust001', category:'Pothole', severity:5, status:'pending', issueCount:3, clusterTitle:'Road surface degradation on MG Road', patternType:'Road surface degradation', rootCause:'Base layer failure likely caused by monsoon water ingress under MG Road between Junction A and B.', recommendedAction:'PWD should excavate and relay the sub-base on the 400m MG Road stretch — patch repairs will not hold.', affectedArea:'MG Road between Junction A and Junction B (~400m stretch)', confidenceScore:91, recommendedAction:'Full road resurfacing required — patchwork will not hold given the base layer failure.', issueIds:['abc12345','def67890','ghi11111'], latitude:18.5204, longitude:73.8567, createdAt:new Date(Date.now()-3400000).toISOString() },
+    {
+      id:'clust001',
+      category:'Pothole',
+      severity:5,
+      status:'pending',
+      issueCount:3,
+      clusterTitle:'Road surface degradation on MG Road',
+      patternType:'Road surface degradation',
+      rootCause:'Base layer failure likely caused by monsoon water ingress under MG Road between Junction A and B.',
+      recommendedAction:'Full road resurfacing required — patchwork will not hold given the base layer failure.',
+      affectedArea:'MG Road between Junction A and Junction B (~400m stretch)',
+      confidenceScore:91,
+      issueIds:['abc12345','def67890','ghi11111'],
+      latitude:18.5204,
+      longitude:73.8567,
+      createdAt:new Date(Date.now()-3400000).toISOString(),
+    },
   ];
 }
 
@@ -359,89 +1270,97 @@ function getDemoClusters() {
 function renderAll() {
   updateStats();
   updateClusterBanner();
+  document.getElementById('tab-issues-count').textContent   = allIssues.length;
+  document.getElementById('tab-clusters-count').textContent = allClusters.length;
+  const totalPins = allIssues.length + allClusters.length;
+  document.getElementById('map-count').textContent = `${totalPins} pin${totalPins === 1 ? '' : 's'}`;
   if (listMode === 'issues') renderIssueList();
   else renderClusterList();
-  document.getElementById('map-count').textContent =
-    allIssues.length + allClusters.length + ' pins';
+  renderMapPins();
 }
 
 function updateStats() {
   document.getElementById('s-total').textContent      = allIssues.length;
-  document.getElementById('s-pending').textContent    = allIssues.filter(i=>i.status==='pending').length;
-  document.getElementById('s-inprogress').textContent = allIssues.filter(i=>i.status==='in_progress'||i.status==='assigned').length;
-  document.getElementById('s-resolved').textContent   = allIssues.filter(i=>i.status==='resolved').length;
-  document.getElementById('s-critical').textContent   = allIssues.filter(i=>i.severity===5).length;
-  document.getElementById('s-clusters').textContent   = allClusters.filter(c=>c.status!=='resolved').length;
+  document.getElementById('s-pending').textContent    = allIssues.filter(i => i.status === 'pending').length;
+  document.getElementById('s-inprogress').textContent = allIssues.filter(i => i.status === 'in_progress' || i.status === 'assigned').length;
+  document.getElementById('s-resolved').textContent   = allIssues.filter(i => i.status === 'resolved').length;
+  document.getElementById('s-critical').textContent   = allIssues.filter(i => i.severity === 5).length;
+  document.getElementById('s-clusters').textContent   = allClusters.filter(c => c.status !== 'resolved').length;
 }
 
 function updateClusterBanner() {
   const active = allClusters.filter(c => c.status !== 'resolved');
   const banner = document.getElementById('cluster-banner');
+  const pill   = document.getElementById('cluster-nav-badge');
   if (active.length > 0) {
     banner.classList.add('show');
-    document.getElementById('cluster-banner-count').textContent = active.length + ' cluster' + (active.length>1?'s':'');
-    document.getElementById('cluster-banner-text').textContent =
-      `AI detected ${active.length} systemic issue pattern${active.length>1?'s':''} requiring attention`;
-    document.getElementById('cluster-nav-badge').style.display = 'flex';
+    pill.classList.add('show');
+    document.getElementById('cluster-banner-count').textContent = `${active.length} cluster${active.length > 1 ? 's' : ''}`;
+    document.getElementById('cluster-banner-text').textContent  =
+      `AI detected ${active.length} systemic issue pattern${active.length > 1 ? 's' : ''} requiring attention`;
   } else {
     banner.classList.remove('show');
+    pill.classList.remove('show');
   }
 }
 
 // ── LIST TAB SWITCH ────────────────────────────────────────────────────────────
 function switchListTab(mode) {
   listMode = mode;
-  document.getElementById('tab-issues').classList.toggle('active',   mode==='issues');
-  document.getElementById('tab-clusters').classList.toggle('active', mode==='clusters');
-  document.getElementById('filter-bar').style.display = mode==='issues' ? 'flex' : 'none';
-  if (mode==='issues') renderIssueList(); else renderClusterList();
+  const issuesTab   = document.getElementById('tab-issues');
+  const clustersTab = document.getElementById('tab-clusters');
+  issuesTab.classList.toggle('active', mode === 'issues');
+  clustersTab.classList.toggle('active', mode === 'clusters');
+  issuesTab.setAttribute('aria-selected', String(mode === 'issues'));
+  clustersTab.setAttribute('aria-selected', String(mode === 'clusters'));
+  document.getElementById('filter-bar').style.display = mode === 'issues' ? 'flex' : 'none';
+  if (mode === 'issues') renderIssueList(); else renderClusterList();
 }
 
 // ── ISSUE LIST ─────────────────────────────────────────────────────────────────
 function setFilter(val, btn) {
   currentFilter = val;
-  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   renderIssueList();
 }
 
 function filteredIssues() {
-  if (currentFilter==='all') return allIssues;
-  if (currentFilter==='5')   return allIssues.filter(i=>i.severity===5);
-  return allIssues.filter(i=>i.status===currentFilter);
+  if (currentFilter === 'all') return allIssues;
+  if (currentFilter === '5')   return allIssues.filter(i => i.severity === 5);
+  return allIssues.filter(i => i.status === currentFilter);
 }
 
 function renderIssueList() {
-  const issues = filteredIssues().sort((a,b)=>b.severity-a.severity);
+  const issues = filteredIssues().sort((a, b) => (b.severity || 0) - (a.severity || 0));
   const list   = document.getElementById('issue-list');
-  document.querySelector('.panel-head-count') && (document.querySelector('.panel-head-count').textContent = issues.length);
-  if (!issues.length) { list.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">No issues match this filter</div>'; return; }
+  if (!issues.length) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-state-title">No matching issues</div>
+      <div class="empty-state-sub">Try a different status filter or refresh the list.</div>
+    </div>`;
+    return;
+  }
 
   list.innerHTML = issues.map(issue => {
-    const sColor  = SEV_COLORS[issue.severity]||'var(--muted)';
-    const stColor = STATUS_COLORS[issue.status]||'var(--muted)';
-    const isSel   = selected?.type==='issue' && selected?.data?.id===issue.id;
-    const clusterTag = issue.clusterId
-      ? `<span class="cluster-pill">🧠 Clustered</span>`
-      : '';
+    const isSel      = selected?.type === 'issue' && selected?.data?.id === issue.id;
+    const clusterTag = issue.clusterId ? `<span class="cluster-pill">Clustered</span>` : '';
     return `
-    <div class="issue-card ${isSel?'selected':''}" onclick="selectIssue('${issue.id}')">
-      <div class="issue-sev-bar" style="background:${sColor}"></div>
-      <div class="issue-body">
-        <div class="issue-top">
-          <span class="issue-cat">${CAT_ICONS[issue.category]??'⚠️'} ${issue.category}</span>
-          <span class="badge" style="color:${stColor};background:${stColor}22;border-color:${stColor}">
-            <span class="dot" style="background:${stColor}"></span>${issue.status?.replace('_',' ').toUpperCase()}
-          </span>
-        </div>
-        <div class="issue-desc">${issue.description}</div>
-        <div class="issue-foot">
-          <span class="badge" style="color:${sColor};background:${sColor}22;border-color:${sColor}">SEV ${issue.severity}/5</span>
-          ${clusterTag}
-          <span style="color:var(--muted)">${formatTime(issue.createdAt)}</span>
-        </div>
+    <button type="button" class="issue-card ${isSel ? 'selected' : ''}" onclick="selectIssue('${escapeHtml(issue.id)}')">
+      <div class="row-top">
+        <span class="row-title-wrap">
+          <span class="cat-icon" aria-hidden="true">${catIcon(issue.category)}</span>
+          <span class="issue-cat">${escapeHtml(issue.category)}</span>
+        </span>
+        ${statusBadge(issue.status)}
       </div>
-    </div>`;
+      <div class="issue-desc">${escapeHtml(issue.description)}</div>
+      <div class="issue-foot">
+        ${sevBadge(issue.severity)}
+        ${clusterTag}
+        <span class="row-time">${formatTime(issue.createdAt)}</span>
+      </div>
+    </button>`;
   }).join('');
 }
 
@@ -449,48 +1368,49 @@ function renderIssueList() {
 function renderClusterList() {
   const list = document.getElementById('issue-list');
   if (!allClusters.length) {
-    list.innerHTML = `<div style="padding:48px;text-align:center;color:var(--muted)">
-      <div style="font-size:36px;opacity:.3;margin-bottom:12px">🧠</div>
-      <div style="font-weight:700;color:var(--text);margin-bottom:6px">No clusters yet</div>
-      <div style="font-size:12px">As citizens report issues, AI will automatically detect patterns and group related problems here.</div>
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-state-title">No clusters yet</div>
+      <div class="empty-state-sub">As reports come in, AI automatically groups nearby related issues here.</div>
     </div>`;
     return;
   }
-  list.innerHTML = allClusters
-    .sort((a,b) => b.severity - a.severity)
+  list.innerHTML = [...allClusters]
+    .sort((a, b) => (b.severity || 0) - (a.severity || 0))
     .map(cluster => {
-      const sColor = SEV_COLORS[cluster.severity]||'var(--muted)';
-      const stColor = STATUS_COLORS[cluster.status]||'var(--muted)';
-      const isSel = selected?.type==='cluster' && selected?.data?.id===cluster.id;
+      const isSel = selected?.type === 'cluster' && selected?.data?.id === cluster.id;
       return `
-      <div class="cluster-card ${isSel?'selected':''}" onclick="selectCluster('${cluster.id}')">
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px">
-            <div style="font-weight:700;font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cluster.clusterTitle}</div>
-            <span class="badge" style="color:${stColor};background:${stColor}22;border-color:${stColor}"><span class="dot" style="background:${stColor}"></span>${cluster.status?.replace('_',' ').toUpperCase()}</span>
-          </div>
-          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cluster.patternType} · ${cluster.affectedArea}</div>
-          <div style="display:flex;align-items:center;gap:6px">
-            <span class="badge" style="color:${sColor};background:${sColor}22;border-color:${sColor}">SEV ${cluster.severity}/5</span>
-            <span class="cluster-pill">🧠 ${cluster.issueCount} issues merged</span>
-            <span style="color:var(--muted);font-size:10px">${formatTime(cluster.createdAt)}</span>
-          </div>
+      <button type="button" class="cluster-card ${isSel ? 'selected' : ''}" onclick="selectCluster('${escapeHtml(cluster.id)}')">
+        <div class="row-top">
+          <span class="issue-cat">${escapeHtml(cluster.clusterTitle)}</span>
+          ${statusBadge(cluster.status)}
         </div>
-      </div>`;
+        <div class="issue-desc">${escapeHtml(cluster.patternType)} · ${escapeHtml(cluster.affectedArea)}</div>
+        <div class="issue-foot">
+          ${sevBadge(cluster.severity)}
+          <span class="cluster-pill">${escapeHtml(cluster.issueCount)} issues</span>
+          <span class="row-time">${formatTime(cluster.createdAt)}</span>
+        </div>
+      </button>`;
     }).join('');
 }
 
 // ── SELECT ─────────────────────────────────────────────────────────────────────
 function selectIssue(id) {
-  selected = { type:'issue', data: allIssues.find(i=>i.id===id) };
+  const item = allIssues.find(i => i.id === id);
+  if (!item) return;
+  selected = { type: 'issue', data: item };
   renderIssueList();
   renderDetail();
+  focusMapOn(item.latitude, item.longitude, 16);
 }
 
 function selectCluster(id) {
-  selected = { type:'cluster', data: allClusters.find(c=>c.id===id) };
+  const item = allClusters.find(c => c.id === id);
+  if (!item) return;
+  selected = { type: 'cluster', data: item };
   renderClusterList();
   renderDetail();
+  focusMapOn(item.latitude, item.longitude, 15);
 }
 
 // ── DETAIL PANEL ───────────────────────────────────────────────────────────────
@@ -498,10 +1418,13 @@ function renderDetail() {
   const body    = document.getElementById('detail-body');
   const actions = document.getElementById('detail-actions');
   document.getElementById('detail-panel-title').textContent =
-    selected?.type === 'cluster' ? 'CLUSTER DETAIL' : 'ISSUE DETAIL';
+    selected?.type === 'cluster' ? 'Cluster details' : selected?.type === 'issue' ? 'Issue details' : 'Details';
 
   if (!selected) {
-    body.innerHTML = `<div class="detail-empty"><div class="detail-empty-icon">📋</div><div style="font-weight:700;color:var(--text)">Select an item</div></div>`;
+    body.innerHTML = `<div class="detail-empty">
+      <div class="empty-state-title">No item selected</div>
+      <div class="empty-state-sub">Choose an issue or cluster from the list to inspect details.</div>
+    </div>`;
     actions.style.display = 'none';
     return;
   }
@@ -513,113 +1436,142 @@ function renderDetail() {
 function renderIssueDetail(i) {
   const body    = document.getElementById('detail-body');
   const actions = document.getElementById('detail-actions');
-  const sColor  = SEV_COLORS[i.severity]||'var(--muted)';
-  const stColor = STATUS_COLORS[i.status]||'var(--muted)';
+  const sMeta   = SEV_META[i.severity] || { color: 'var(--text)' };
+  const hasCoords = typeof i.latitude === 'number' && typeof i.longitude === 'number';
 
   body.innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-      <span style="font-size:32px">${CAT_ICONS[i.category]??'⚠️'}</span>
-      <div>
-        <div class="detail-cat">${i.category}</div>
-        <span class="badge" style="color:${stColor};background:${stColor}22;border-color:${stColor}">
-          <span class="dot" style="background:${stColor}"></span>${i.status?.replace('_',' ').toUpperCase()}
-        </span>
+    <div class="detail-header">
+      <span class="detail-cat-icon" aria-hidden="true">${catIcon(i.category)}</span>
+      <div style="min-width:0">
+        <div class="detail-cat">${escapeHtml(i.category)}</div>
+        ${statusBadge(i.status)}
       </div>
     </div>
-    ${i.clusterId ? `<div style="background:#9c6dff11;border:1px solid #9c6dff33;border-radius:8px;padding:10px 12px;margin-bottom:14px">
-      <div style="font-size:9px;color:var(--purple);font-weight:700;letter-spacing:1.5px;margin-bottom:3px">PART OF AI CLUSTER</div>
-      <div style="font-size:12px;color:var(--text)">${i.clusterTitle}</div>
+
+    ${i.clusterId ? `<div class="callout-cluster">
+      <div class="callout-cluster-label">Part of AI cluster</div>
+      <div class="callout-cluster-text">${escapeHtml(i.clusterTitle)}</div>
     </div>` : ''}
+
     <div class="divider"></div>
     <div class="detail-label">Assessment</div>
-    <div class="detail-value" style="margin-bottom:14px">${i.description}</div>
-    <div class="info-grid" style="margin-bottom:14px">
-      <div class="info-card"><div class="info-card-label">Severity</div><div class="info-card-val" style="color:${sColor};font-size:18px;font-weight:800">${i.severity}/5</div></div>
-      <div class="info-card"><div class="info-card-label">Ticket ID</div><div class="info-card-val" style="font-family:monospace">#${i.id?.slice(-8).toUpperCase()}</div></div>
-      <div class="info-card"><div class="info-card-label">Reported</div><div class="info-card-val">${formatTime(i.createdAt)}</div></div>
-      ${i.workerId?`<div class="info-card"><div class="info-card-label">Worker</div><div class="info-card-val" style="color:var(--blue-lt)">${i.workerId}</div></div>`:''}
-    </div>
-    <div class="divider"></div>
-    <div class="detail-label">GPS Location</div>
-    <div style="font-family:monospace;font-size:12px;color:var(--muted);margin-bottom:6px">${i.latitude?.toFixed(6)}, ${i.longitude?.toFixed(6)}</div>
-    <a href="https://maps.google.com/?q=${i.latitude},${i.longitude}" target="_blank" style="color:var(--blue-lt);font-size:12px;text-decoration:none">Open in Google Maps ↗</a>
-    ${i.verificationResult ? `<div class="divider"></div>
-    <div class="detail-label">AI Verification</div>
-    <div style="background:var(--surface2);border-radius:8px;padding:11px;border:1px solid var(--border)">
-      <div style="font-weight:700;color:${i.verificationResult.isFixed?'var(--green)':'var(--red)'};margin-bottom:3px">
-        ${i.verificationResult.isFixed?'✅ Fix confirmed':'❌ Fix not verified'} — ${i.verificationResult.confidenceScore}%
+    <div class="detail-value" style="margin-bottom:16px">${escapeHtml(i.description)}</div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-label">Severity</div>
+        <div class="info-card-val" style="color:${sMeta.color};font-size:17px">${escapeHtml(i.severity)} / 5</div>
       </div>
-      <div style="color:var(--muted);font-size:12px">${i.verificationResult.reason}</div>
+      <div class="info-card">
+        <div class="info-card-label">Ticket ID</div>
+        <div class="info-card-val mono">#${escapeHtml(i.id?.slice(-8).toUpperCase())}</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Reported</div>
+        <div class="info-card-val">${formatTime(i.createdAt)}</div>
+      </div>
+      ${i.workerId ? `<div class="info-card">
+        <div class="info-card-label">Assigned worker</div>
+        <div class="info-card-val" style="color:var(--accent)">${escapeHtml(i.workerId)}</div>
+      </div>` : ''}
+    </div>
+
+    <div class="divider"></div>
+    <div class="detail-label">GPS coordinates</div>
+    ${hasCoords ? `
+      <div class="mono" style="color:var(--text-muted);margin-bottom:8px">${i.latitude.toFixed(6)}, ${i.longitude.toFixed(6)}</div>
+      <a class="map-link" href="https://maps.google.com/?q=${i.latitude},${i.longitude}" target="_blank" rel="noopener noreferrer">
+        Open in Google Maps
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+    ` : `<div style="font-size:12px;color:var(--text-muted)">No coordinates recorded</div>`}
+
+    ${i.verificationResult ? `<div class="divider"></div>
+    <div class="detail-label">AI fix verification</div>
+    <div class="verify-box">
+      <div style="font-weight:600;color:${i.verificationResult.isFixed ? 'var(--resolved)' : 'var(--critical)'};margin-bottom:3px">
+        ${i.verificationResult.isFixed ? 'Fix confirmed' : 'Fix not verified'} · ${escapeHtml(i.verificationResult.confidenceScore)}%
+      </div>
+      <div style="color:var(--text-muted);font-size:12px;line-height:1.45">${escapeHtml(i.verificationResult.reason)}</div>
     </div>` : ''}
   `;
 
   actions.style.display = 'flex';
   actions.innerHTML = `
-    <button class="action-btn action-primary" onclick="openAssignModal()">Assign to worker</button>
+    <button class="action-btn action-primary" type="button" onclick="openAssignModal()">Assign to worker</button>
     <div class="btn-row">
-      <button class="action-btn action-success" onclick="changeStatus('issue','resolved')">Mark resolved</button>
-      <button class="action-btn action-danger"  onclick="changeStatus('issue','rejected')">Reject</button>
+      <button class="action-btn action-success" type="button" onclick="changeStatus('issue','resolved')">Mark resolved</button>
+      <button class="action-btn action-danger" type="button" onclick="changeStatus('issue','rejected')">Reject</button>
     </div>
   `;
 }
 
 function renderClusterDetail(c) {
-  const body    = document.getElementById('detail-body');
-  const actions = document.getElementById('detail-actions');
-  const sColor  = SEV_COLORS[c.severity]||'var(--muted)';
-  const stColor = STATUS_COLORS[c.status]||'var(--muted)';
-
+  const body        = document.getElementById('detail-body');
+  const actions     = document.getElementById('detail-actions');
+  const sMeta       = SEV_META[c.severity] || { color: 'var(--text)' };
   const childIssues = allIssues.filter(i => c.issueIds?.includes(i.id));
+  const hasCoords   = typeof c.latitude === 'number' && typeof c.longitude === 'number';
 
   body.innerHTML = `
     <div class="cluster-detail-header">
-      <div class="cluster-badge">🧠 AI CLUSTER · ${c.issueCount} ISSUES MERGED</div>
-      <div class="cluster-title">${c.clusterTitle}</div>
-      <div class="cluster-pattern">${c.patternType} · ${c.confidenceScore}% AI confidence</div>
+      <span class="cluster-pill">AI cluster · ${escapeHtml(c.issueCount)} issues</span>
+      <div class="cluster-title">${escapeHtml(c.clusterTitle)}</div>
+      <div class="cluster-pattern">${escapeHtml(c.patternType)} · ${escapeHtml(c.confidenceScore)}% confidence</div>
     </div>
 
-    <div class="info-grid" style="margin-bottom:14px">
-      <div class="info-card"><div class="info-card-label">Combined Severity</div><div class="info-card-val" style="color:${sColor};font-size:20px;font-weight:800">${c.severity}/5</div></div>
-      <div class="info-card"><div class="info-card-label">Status</div>
-        <span class="badge" style="color:${stColor};background:${stColor}22;border-color:${stColor}">
-          <span class="dot" style="background:${stColor}"></span>${c.status?.replace('_',' ').toUpperCase()}
-        </span>
+    <div class="info-grid" style="margin-bottom:4px">
+      <div class="info-card">
+        <div class="info-card-label">Combined severity</div>
+        <div class="info-card-val" style="color:${sMeta.color};font-size:17px">${escapeHtml(c.severity)} / 5</div>
       </div>
-      <div class="info-card" style="grid-column:1/-1"><div class="info-card-label">Affected Area</div><div class="info-card-val">${c.affectedArea}</div></div>
+      <div class="info-card">
+        <div class="info-card-label">Status</div>
+        <div style="margin-top:2px">${statusBadge(c.status)}</div>
+      </div>
+      <div class="info-card" style="grid-column:1/-1">
+        <div class="info-card-label">Affected area</div>
+        <div class="info-card-val" style="font-weight:500">${escapeHtml(c.affectedArea)}</div>
+      </div>
     </div>
 
     <div class="divider"></div>
-    <div class="detail-label">Root Cause (AI Analysis)</div>
-    <div class="detail-value" style="margin-bottom:14px">${c.rootCause}</div>
+    <div class="detail-label">Root cause analysis</div>
+    <div class="detail-value" style="margin-bottom:14px">${escapeHtml(c.rootCause)}</div>
 
-    <div class="rec-box" style="margin-bottom:14px">
-      <div class="rec-label">Recommended Action</div>
-      <div class="rec-text">${c.recommendedAction}</div>
+    <div class="rec-box">
+      <div class="rec-label">Recommended action</div>
+      <div class="rec-text">${escapeHtml(c.recommendedAction)}</div>
     </div>
 
     <div class="divider"></div>
-    <div class="detail-label">Linked Issues (${childIssues.length})</div>
+    <div class="detail-label">Linked issues (${childIssues.length})</div>
     ${childIssues.map(issue => {
-      const sc = SEV_COLORS[issue.severity]||'var(--muted)';
+      const sc = SEV_META[issue.severity]?.color || 'var(--text-muted)';
       return `<div class="child-issue-row">
-        <div class="child-dot" style="background:${sc}"></div>
-        <div class="child-text">${CAT_ICONS[issue.category]??'⚠️'} ${issue.description?.slice(0,70)}…</div>
-        <div class="child-id">#${issue.id?.slice(-5).toUpperCase()}</div>
+        <span class="child-dot" style="background:${sc}"></span>
+        <span class="child-text">${escapeHtml(issue.description)}</span>
+        <span class="child-id mono">#${escapeHtml(issue.id?.slice(-5).toUpperCase())}</span>
       </div>`;
     }).join('')}
 
     <div class="divider"></div>
-    <div class="detail-label">Cluster Centre</div>
-    <div style="font-family:monospace;font-size:12px;color:var(--muted);margin-bottom:6px">${c.latitude?.toFixed(6)}, ${c.longitude?.toFixed(6)}</div>
-    <a href="https://maps.google.com/?q=${c.latitude},${c.longitude}" target="_blank" style="color:var(--blue-lt);font-size:12px;text-decoration:none">Open in Google Maps ↗</a>
+    <div class="detail-label">Cluster centre</div>
+    ${hasCoords ? `
+      <div class="mono" style="color:var(--text-muted);margin-bottom:8px">${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}</div>
+      <a class="map-link" href="https://maps.google.com/?q=${c.latitude},${c.longitude}" target="_blank" rel="noopener noreferrer">
+        Open in Google Maps
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+    ` : `<div style="font-size:12px;color:var(--text-muted)">No coordinates recorded</div>`}
   `;
 
   actions.style.display = 'flex';
   actions.innerHTML = `
-    <button class="action-btn action-cluster" onclick="openAssignModal()">⚡ Assign entire cluster to worker</button>
+    <button class="action-btn action-cluster" type="button" onclick="openAssignModal()">Assign cluster to worker</button>
     <div class="btn-row">
-      <button class="action-btn action-success" onclick="changeStatus('cluster','resolved')">Resolve cluster</button>
-      <button class="action-btn action-danger"  onclick="changeStatus('cluster','rejected')">Dismiss</button>
+      <button class="action-btn action-success" type="button" onclick="changeStatus('cluster','resolved')">Resolve cluster</button>
+      <button class="action-btn action-danger" type="button" onclick="changeStatus('cluster','rejected')">Dismiss</button>
     </div>
   `;
 }
@@ -632,18 +1584,22 @@ async function openAssignModal() {
   document.getElementById('modal-sub').textContent   = isCluster
     ? `All ${selected.data.issueCount} linked issues will be assigned to the chosen worker`
     : `${selected.data.category} — #${selected.data.id?.slice(-5).toUpperCase()}`;
+  document.getElementById('worker-note').value = '';
+
+  const select = document.getElementById('worker-select');
+  select.innerHTML = '<option value="">Loading workers…</option>';
+  document.getElementById('modal').classList.add('show');
 
   try {
-    const res  = await fetch(`${API}/api/workers`);
-    const data = await res.json();
+    const res     = await fetch(`${API}/api/workers`);
+    const data    = await res.json();
     const workers = (data.workers ?? []).filter(w => w.active !== false);
-    document.getElementById('worker-select').innerHTML = workers.length
-      ? workers.map(w => `<option value="${w.id}">${w.name} — ${w.activeIssues??0} active</option>`).join('')
+    select.innerHTML = workers.length
+      ? workers.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)} — ${w.activeIssues ?? 0} active</option>`).join('')
       : '<option value="" disabled selected>No workers yet — add one first</option>';
   } catch {
-    document.getElementById('worker-select').innerHTML = '<option value="" disabled selected>Could not load workers</option>';
+    select.innerHTML = '<option value="" disabled selected>Could not load workers</option>';
   }
-  document.getElementById('modal').classList.add('show');
 }
 
 function closeModal() { document.getElementById('modal').classList.remove('show'); }
@@ -652,7 +1608,7 @@ async function assignSelected() {
   const workerId = document.getElementById('worker-select').value;
   const note     = document.getElementById('worker-note').value;
   if (!selected) return;
-  if (!workerId) { toast('Choose a worker first', 'var(--amber)'); return; }
+  if (!workerId) { toast('Choose a worker first', 'warn'); return; }
 
   const isCluster = selected.type === 'cluster';
   const url = isCluster
@@ -661,30 +1617,32 @@ async function assignSelected() {
 
   try {
     const res = await fetch(url, {
-      method:'POST', headers:{'Content-Type':'application/json'},
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ workerId, note }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       throw new Error(data?.error || 'Failed to assign');
     }
-    toast(`${isCluster ? 'Cluster' : 'Issue'} assigned to ${workerId} ✓`, 'var(--green)');
+    toast(`${isCluster ? 'Cluster' : 'Issue'} assigned to ${workerId}`, 'success');
   } catch (e) {
-    toast(e.message || 'Could not assign — check the connection and try again', 'var(--red)');
-    return; // don't update local state — the server didn't actually save this
+    toast(e.message || 'Could not assign — check the connection and try again', 'error');
+    return;
   }
 
-  // Update local state
   if (isCluster) {
-    selected.data.status = 'assigned'; selected.data.workerId = workerId;
-    allClusters = allClusters.map(c => c.id===selected.data.id ? selected.data : c);
-    // Also mark child issues
-    allIssues = allIssues.map(i => selected.data.issueIds?.includes(i.id) ? {...i,status:'assigned',workerId} : i);
+    selected.data.status = 'assigned';
+    selected.data.workerId = workerId;
+    allClusters = allClusters.map(c => c.id === selected.data.id ? selected.data : c);
+    allIssues   = allIssues.map(i => selected.data.issueIds?.includes(i.id) ? { ...i, status: 'assigned', workerId } : i);
   } else {
-    selected.data.status = 'assigned'; selected.data.workerId = workerId;
-    allIssues = allIssues.map(i => i.id===selected.data.id ? selected.data : i);
+    selected.data.status = 'assigned';
+    selected.data.workerId = workerId;
+    allIssues = allIssues.map(i => i.id === selected.data.id ? selected.data : i);
   }
-  renderAll(); renderDetail();
+  renderAll();
+  renderDetail();
   closeModal();
 }
 
@@ -703,25 +1661,26 @@ async function submitNewWorker() {
   const password = document.getElementById('nw-password').value;
 
   if (!name || !username || !password) {
-    toast('Fill in name, username, and password', 'var(--amber)');
+    toast('Fill in name, username, and password', 'warn');
     return;
   }
   if (password.length < 4) {
-    toast('Password must be at least 4 characters', 'var(--amber)');
+    toast('Password must be at least 4 characters', 'warn');
     return;
   }
 
   try {
     const res  = await fetch(`${API}/api/admin/workers`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, username, password }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || 'Failed to create worker');
-    toast(`Worker "${name}" created ✓ — they can now log into the Worker App`, 'var(--green)');
+    toast(`Worker "${name}" created`, 'success');
     closeWorkerModal();
   } catch (e) {
-    toast(e.message, 'var(--red)');
+    toast(e.message, 'error');
   }
 }
 
@@ -731,8 +1690,8 @@ async function openLeaderboardModal() {
   const list = document.getElementById('lb-list');
   list.innerHTML = '<div class="lb-empty">Loading…</div>';
   try {
-    const res  = await fetch(`${API}/api/leaderboard?limit=25`);
-    const data = await res.json();
+    const res     = await fetch(`${API}/api/leaderboard?limit=25`);
+    const data    = await res.json();
     const leaders = data.leaderboard ?? [];
     if (!leaders.length) {
       list.innerHTML = '<div class="lb-empty">No citizens have reported anything yet.</div>';
@@ -740,10 +1699,10 @@ async function openLeaderboardModal() {
     }
     list.innerHTML = leaders.map(c => `
       <div class="lb-row">
-        <div class="lb-rank">${c.rank <= 3 ? ['🥇','🥈','🥉'][c.rank-1] : c.rank}</div>
-        <div class="lb-name">${c.username}</div>
-        ${c.streak > 0 ? `<div class="lb-streak">🔥 ${c.streak}</div>` : ''}
-        <div class="lb-points">${c.points ?? 0} pts</div>
+        <span class="lb-rank ${c.rank <= 3 ? 'lb-rank-top' : ''}">${escapeHtml(c.rank)}</span>
+        <span class="lb-name">${escapeHtml(c.username)}</span>
+        ${c.streak > 0 ? `<span class="lb-streak">${escapeHtml(c.streak)}d streak</span>` : ''}
+        <span class="lb-points">${escapeHtml(c.points ?? 0)} pts</span>
       </div>
     `).join('');
   } catch {
@@ -758,46 +1717,217 @@ async function changeStatus(type, status) {
     ? `${API}/api/clusters/${selected.data.id}/status`
     : `${API}/api/issues/${selected.data.id}/status`;
   try {
-    const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status}) });
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       throw new Error(data?.error || 'Failed to update status');
     }
   } catch (e) {
-    toast(e.message || 'Could not update status — check the connection and try again', 'var(--red)');
-    return; // don't update local state — the server didn't actually save this
+    toast(e.message || 'Could not update status — check the connection and try again', 'error');
+    return;
   }
 
   selected.data.status = status;
-  if (type==='cluster') allClusters = allClusters.map(c=>c.id===selected.data.id?selected.data:c);
-  else                  allIssues   = allIssues.map(i=>i.id===selected.data.id?selected.data:i);
-  renderAll(); renderDetail();
-  toast(`Status → ${status}`, 'var(--green)');
+  if (type === 'cluster') allClusters = allClusters.map(c => c.id === selected.data.id ? selected.data : c);
+  else                    allIssues   = allIssues.map(i => i.id === selected.data.id ? selected.data : i);
+  renderAll();
+  renderDetail();
+  toast(`Status updated to ${status.replace('_', ' ')}`, 'success');
 }
 
 // ── EXPORT ─────────────────────────────────────────────────────────────────────
 function exportCSV() {
   const headers = ['id','category','severity','status','description','latitude','longitude','clusterId','clusterTitle','createdAt'];
-  const rows    = allIssues.map(i=>headers.map(h=>JSON.stringify(i[h]??'')).join(','));
-  const csv     = [headers.join(','),...rows].join('\n');
+  const rows    = allIssues.map(i => headers.map(h => JSON.stringify(i[h] ?? '')).join(','));
+  const csv     = [headers.join(','), ...rows].join('\n');
   const a       = document.createElement('a');
-  a.href        = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download    = 'civicpulse-issues.csv'; a.click();
-  toast('CSV exported', 'var(--green)');
+  a.href        = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download    = 'civicpulse-issues.csv';
+  a.click();
+  toast('CSV exported', 'success');
 }
 
 // ── UTILS ──────────────────────────────────────────────────────────────────────
 function formatTime(iso) {
   if (!iso) return '—';
   const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.round(diff/60000);
+  const mins = Math.round(diff / 60000);
+  if (mins < 1)   return 'Just now';
   if (mins < 60)  return `${mins}m ago`;
-  const hrs = Math.round(diff/3600000);
-  if (hrs  < 24)  return `${hrs}h ago`;
-  return `${Math.round(hrs/24)}d ago`;
+  const hrs = Math.round(diff / 3600000);
+  if (hrs < 24)   return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
+// ── GOOGLE MAPS ────────────────────────────────────────────────────────────────
+let gmap         = null;
+let gmapMarkers  = [];
+let gmapCircles  = [];
+let gmapInfoWin  = null;
+let gmapFitted   = false;
+
+const SEV_HEX = ['', '#247347', '#1d568a', '#9a6510', '#b8501c', '#b42318'];
+
+function showMapFallback(title, message) {
+  const placeholder = document.getElementById('map-placeholder');
+  const mapEl       = document.getElementById('live-map');
+  if (title)   document.getElementById('map-empty-title').textContent = title;
+  if (message) document.getElementById('map-empty-sub').innerHTML     = message;
+  placeholder.style.display = 'flex';
+  mapEl.classList.remove('show');
+}
+
+function loadGoogleMaps() {
+  const key = GOOGLE_MAPS_API_KEY.trim();
+  if (!key) return;
+
+  window.gm_authFailure = () => {
+    gmap = null;
+    showMapFallback(
+      'Google Maps key rejected',
+      'Check that the <strong>Maps JavaScript API</strong> is enabled and billing/restrictions allow this page.'
+    );
+  };
+
+  window.initCivicMap = () => {
+    const mapEl = document.getElementById('live-map');
+    const placeholder = document.getElementById('map-placeholder');
+    placeholder.style.display = 'none';
+    mapEl.classList.add('show');
+
+    gmap = new google.maps.Map(mapEl, {
+      center: { lat: 18.5204, lng: 73.8567 },
+      zoom: 12,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: true,
+    });
+    gmapInfoWin = new google.maps.InfoWindow();
+    renderMapPins();
+  };
+
+  const script = document.createElement('script');
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=initCivicMap`;
+  script.async = true;
+  script.defer = true;
+  script.onerror = () => showMapFallback(
+    'Could not load Google Maps',
+    'Check your internet connection and verify <code>GOOGLE_MAPS_API_KEY</code> in <code>index.html</code>.'
+  );
+  document.head.appendChild(script);
+}
+
+function renderMapPins() {
+  if (!gmap || typeof google === 'undefined') return;
+
+  gmapMarkers.forEach(m => m.setMap(null));
+  gmapCircles.forEach(c => c.setMap(null));
+  gmapMarkers = [];
+  gmapCircles = [];
+
+  const bounds = new google.maps.LatLngBounds();
+  let hasPin = false;
+
+  for (const c of allClusters) {
+    if (typeof c.latitude !== 'number' || typeof c.longitude !== 'number') continue;
+    const pos = { lat: c.latitude, lng: c.longitude };
+    hasPin = true;
+    bounds.extend(pos);
+
+    const circle = new google.maps.Circle({
+      map: gmap,
+      center: pos,
+      radius: 300,
+      fillColor: '#5e4787',
+      fillOpacity: 0.14,
+      strokeColor: '#5e4787',
+      strokeOpacity: 0.65,
+      strokeWeight: 1.5,
+      clickable: false,
+    });
+    gmapCircles.push(circle);
+
+    const marker = new google.maps.Marker({
+      map: gmap,
+      position: pos,
+      title: c.clusterTitle || 'AI Cluster',
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 10,
+        fillColor: '#5e4787',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 2,
+      },
+      zIndex: 2,
+    });
+    marker.addListener('click', () => {
+      switchListTab('clusters');
+      selectCluster(c.id);
+      gmapInfoWin.setContent(
+        `<div style="font-family:inherit;font-size:12px;max-width:220px">
+          <div style="font-weight:700;color:#5e4787;margin-bottom:2px">AI Cluster · ${escapeHtml(c.issueCount)} issues</div>
+          <div style="font-weight:600;margin-bottom:2px">${escapeHtml(c.clusterTitle)}</div>
+          <div style="color:#5c6159">Severity ${escapeHtml(c.severity)}/5 · ${escapeHtml(c.status)}</div>
+        </div>`
+      );
+      gmapInfoWin.open(gmap, marker);
+    });
+    gmapMarkers.push(marker);
+  }
+
+  for (const issue of allIssues) {
+    if (typeof issue.latitude !== 'number' || typeof issue.longitude !== 'number') continue;
+    const pos = { lat: issue.latitude, lng: issue.longitude };
+    hasPin = true;
+    bounds.extend(pos);
+
+    const marker = new google.maps.Marker({
+      map: gmap,
+      position: pos,
+      title: `${issue.category} (Sev ${issue.severity}/5)`,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 7,
+        fillColor: SEV_HEX[issue.severity] || '#5c6159',
+        fillOpacity: 0.95,
+        strokeColor: '#ffffff',
+        strokeWeight: 1.5,
+      },
+      zIndex: 1,
+    });
+    marker.addListener('click', () => {
+      switchListTab('issues');
+      selectIssue(issue.id);
+      gmapInfoWin.setContent(
+        `<div style="font-family:inherit;font-size:12px;max-width:220px">
+          <div style="font-weight:700;margin-bottom:2px">${escapeHtml(issue.category)} · Sev ${escapeHtml(issue.severity)}/5</div>
+          <div style="color:#5c6159">${escapeHtml(issue.description)}</div>
+        </div>`
+      );
+      gmapInfoWin.open(gmap, marker);
+    });
+    gmapMarkers.push(marker);
+  }
+
+  if (hasPin && !gmapFitted) {
+    gmap.fitBounds(bounds, 48);
+    gmapFitted = true;
+  }
+}
+
+function focusMapOn(lat, lng, zoom = 15) {
+  if (!gmap || typeof lat !== 'number' || typeof lng !== 'number') return;
+  gmap.panTo({ lat, lng });
+  if (gmap.getZoom() < zoom) gmap.setZoom(zoom);
 }
 
 // ── INIT ───────────────────────────────────────────────────────────────────────
+loadGoogleMaps();
 fetchAll();
 setInterval(fetchAll, 30000);
 </script>

@@ -1,5 +1,5 @@
 /**
- * CivicPulse — Citizen App (CitizenApp.js)
+ * CivicPulse — Citizen App (citizen.js)
  * Install deps: expo install expo-camera expo-location react-native-maps
  *               expo install @react-native-async-storage/async-storage
  */
@@ -8,69 +8,107 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity, ActivityIndicator,
   Animated, Easing, StatusBar, SafeAreaView, ScrollView,
-  Platform, Dimensions, TextInput,
+  Platform, TextInput, Alert,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import MapView, { Marker, Circle } from 'react-native-maps';
 
-const API_BASE   = 'http://192.168.1.39:3000'; // ← your LAN IP
+const API_BASE    = 'https://civicpulse-s6ax.onrender.com'; // ← your LAN IP
 const SESSION_KEY = 'civicpulse_citizen';
 
 const C = {
-  bg: '#0A1628', surface: '#0F1E3D', surfaceAlt: '#162440',
-  blue: '#1565FF', blueLight: '#4D87FF',
-  amber: '#F5A623', green: '#00C851', red: '#FF4757',
-  text: '#E8EDF5', textMuted: '#7A8BAD', border: '#1E3060',
+  bg:           '#F7F6F3',
+  surface:      '#FFFFFF',
+  surfaceAlt:   '#F1F0EC',
+  border:       '#E2E0D8',
+  borderStrong: '#CBC8BE',
+
+  text:         '#1B1C1A',
+  textMuted:    '#5B5D56',
+  textSubtle:   '#6B6D66',
+
+  accent:       '#1F4E79',
+  accentSoft:   '#EAF0F6',
+  accentBorder: '#B8CCE0',
+
+  amber:        '#9A6000',
+  amberSoft:    '#FDF5E6',
+  amberBorder:  '#E8CFA0',
+
+  orange:       '#B54708',
+  orangeSoft:   '#FEF3EB',
+  orangeBorder: '#F2CEB4',
+
+  teal:         '#1B6B5F',
+  tealSoft:     '#E6F2F0',
+  tealBorder:   '#B0D4CE',
+
+  green:        '#1E6B3A',
+  greenSoft:    '#EBF5EE',
+  greenBorder:  '#B5D9C2',
+
+  red:          '#B42318',
+  redSoft:      '#FDF0EE',
+  redBorder:    '#EBBAB5',
 };
 
-const SEVERITY_COLORS = ['', C.green, '#64DD17', C.amber, '#FF6D00', C.red];
-const SEVERITY_LABELS = ['', 'Low', 'Moderate', 'Notable', 'High', 'Critical'];
-const CATEGORY_ICONS  = { Pothole: '🕳️', Trash: '🗑️', Streetlight: '💡', 'Water Leak': '💧', Other: '⚠️' };
+const SEVERITY_META = [
+  null,
+  { color: C.green,  bg: C.greenSoft,  border: C.greenBorder,  label: 'Low' },
+  { color: C.teal,   bg: C.tealSoft,   border: C.tealBorder,   label: 'Moderate' },
+  { color: C.amber,  bg: C.amberSoft,  border: C.amberBorder,  label: 'Notable' },
+  { color: C.orange, bg: C.orangeSoft, border: C.orangeBorder, label: 'High' },
+  { color: C.red,    bg: C.redSoft,    border: C.redBorder,    label: 'Critical' },
+];
 
-// ─── PULSE RING ───────────────────────────────────────────────────────────────
-function PulseRing({ active, color = C.blue }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const opacity = useRef(new Animated.Value(0.6)).current;
-  useEffect(() => {
-    if (!active) return;
-    const loop = Animated.loop(Animated.parallel([
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 1.7, duration: 950, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 0, useNativeDriver: true }),
-      ]),
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0, duration: 950, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.6, duration: 0, useNativeDriver: true }),
-      ]),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [active]);
-  if (!active) return null;
-  return <Animated.View style={[styles.pulseRing, { transform: [{ scale }], opacity, borderColor: color }]} pointerEvents="none" />;
+// ─── BRAND MARK ───────────────────────────────────────────────────────────────
+function BrandMark({ size = 28, light = false }) {
+  const inner = Math.round(size * 0.36);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.25),
+        backgroundColor: light ? 'rgba(255,255,255,0.2)' : C.accent,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: light ? 1 : 0,
+        borderColor: 'rgba(255,255,255,0.45)',
+      }}
+    >
+      <View
+        style={{
+          width: inner,
+          height: inner,
+          borderRadius: inner / 2,
+          backgroundColor: '#FFFFFF',
+        }}
+      />
+    </View>
+  );
 }
 
 // ─── GPS LOCATION PREVIEW ────────────────────────────────────────────────────
 function LocationPreview({ coords, onConfirm, onRetry, loading }) {
-  const slideY = useRef(new Animated.Value(80)).current;
+  const slideY = useRef(new Animated.Value(28)).current;
   const fade   = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(slideY, { toValue: 0, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(fade,   { toValue: 1, duration: 380, useNativeDriver: true }),
+      Animated.timing(slideY, { toValue: 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(fade,   { toValue: 1, duration: 260, useNativeDriver: true }),
     ]).start();
   }, []);
 
   return (
-    <Animated.View style={[styles.locationPreview, { opacity: fade, transform: [{ translateY: slideY }] }]}>
-      <View style={styles.lpHeader}>
-        <View style={styles.lpDot} />
-        <Text style={styles.lpHeaderText}>CONFIRM LOCATION</Text>
+    <Animated.View style={[styles.card, { opacity: fade, transform: [{ translateY: slideY }] }]}>
+      <View style={styles.cardHeaderRow}>
+        <View style={styles.statusDotGreen} />
+        <Text style={styles.cardHeaderTitle}>Confirm issue location</Text>
       </View>
 
-      {/* Mini map showing the pin */}
       <MapView
         style={styles.miniMap}
         initialRegion={{
@@ -84,7 +122,7 @@ function LocationPreview({ coords, onConfirm, onRetry, loading }) {
         pitchEnabled={false}
         rotateEnabled={false}
         mapType="standard"
-        userInterfaceStyle="dark"
+        userInterfaceStyle="light"
       >
         <Marker
           coordinate={{ latitude: coords.latitude, longitude: coords.longitude }}
@@ -93,26 +131,25 @@ function LocationPreview({ coords, onConfirm, onRetry, loading }) {
         <Circle
           center={{ latitude: coords.latitude, longitude: coords.longitude }}
           radius={30}
-          fillColor="rgba(255,71,87,0.15)"
+          fillColor="rgba(180,35,24,0.12)"
           strokeColor={C.red}
           strokeWidth={1}
         />
       </MapView>
 
-      {/* Coordinates */}
       <View style={styles.coordRow}>
         <View style={styles.coordItem}>
-          <Text style={styles.coordLabel}>LATITUDE</Text>
+          <Text style={styles.coordLabel}>Latitude</Text>
           <Text style={styles.coordValue}>{coords.latitude.toFixed(6)}</Text>
         </View>
         <View style={styles.coordSep} />
         <View style={styles.coordItem}>
-          <Text style={styles.coordLabel}>LONGITUDE</Text>
+          <Text style={styles.coordLabel}>Longitude</Text>
           <Text style={styles.coordValue}>{coords.longitude.toFixed(6)}</Text>
         </View>
         <View style={styles.coordSep} />
         <View style={styles.coordItem}>
-          <Text style={styles.coordLabel}>ACCURACY</Text>
+          <Text style={styles.coordLabel}>Accuracy</Text>
           <Text style={[styles.coordValue, { color: C.green }]}>
             ±{Math.round(coords.accuracy ?? 0)}m
           </Text>
@@ -120,13 +157,13 @@ function LocationPreview({ coords, onConfirm, onRetry, loading }) {
       </View>
 
       <View style={styles.lpActions}>
-        <TouchableOpacity style={styles.lpRetryBtn} onPress={onRetry} disabled={loading}>
-          <Text style={styles.lpRetryText}>Re-lock GPS</Text>
+        <TouchableOpacity style={styles.secondaryBtn} onPress={onRetry} disabled={loading} activeOpacity={0.75}>
+          <Text style={styles.secondaryBtnText}>Re-lock GPS</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.lpConfirmBtn} onPress={onConfirm} disabled={loading}>
+        <TouchableOpacity style={styles.primaryBtnFlex} onPress={onConfirm} disabled={loading} activeOpacity={0.85}>
           {loading
-            ? <ActivityIndicator size="small" color="#fff" />
-            : <Text style={styles.lpConfirmText}>Looks correct — Report it</Text>
+            ? <ActivityIndicator size="small" color="#FFFFFF" />
+            : <Text style={styles.primaryBtnText}>Submit report</Text>
           }
         </TouchableOpacity>
       </View>
@@ -136,52 +173,60 @@ function LocationPreview({ coords, onConfirm, onRetry, loading }) {
 
 // ─── RESULT CARD ─────────────────────────────────────────────────────────────
 function ResultCard({ data, coords, gamification, onReset }) {
-  const slideY = useRef(new Animated.Value(60)).current;
+  const slideY = useRef(new Animated.Value(28)).current;
   const fade   = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(slideY, { toValue: 0, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(fade,   { toValue: 1, duration: 420, useNativeDriver: true }),
+      Animated.timing(slideY, { toValue: 0, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(fade,   { toValue: 1, duration: 280, useNativeDriver: true }),
     ]).start();
   }, []);
-  const ticketId = `CP-${Math.floor(Math.random() * 90000 + 10000)}`;
-  const sColor = SEVERITY_COLORS[data.severity] || C.textMuted;
+
+  const ticketId = useRef(`CP-${Math.floor(Math.random() * 90000 + 10000)}`).current;
+  const sev = SEVERITY_META[data.severity] || {
+    color: C.textMuted, bg: C.surfaceAlt, border: C.border, label: 'Unknown',
+  };
 
   return (
-    <Animated.View style={[styles.resultCard, { opacity: fade, transform: [{ translateY: slideY }] }]}>
+    <Animated.View style={[styles.card, { opacity: fade, transform: [{ translateY: slideY }] }]}>
       {gamification && (
         <View style={styles.pointsBanner}>
-          <Text style={styles.pointsBannerMain}>+{gamification.pointsEarned} points</Text>
+          <Text style={styles.pointsBannerMain}>+{gamification.pointsEarned} points earned</Text>
           <Text style={styles.pointsBannerSub}>
             {gamification.streak > 1
-              ? `🔥 ${gamification.streak}-day reporting streak — ${gamification.totalPoints} total points`
+              ? `${gamification.streak}-day reporting streak · ${gamification.totalPoints} total points`
               : `${gamification.totalPoints} total points`}
           </Text>
         </View>
       )}
-      <View style={[styles.rcHeader, { backgroundColor: C.blue }]}>
+
+      <View style={styles.rcHeader}>
         <View>
-          <Text style={styles.rcLabel}>ISSUE FILED</Text>
+          <Text style={styles.rcLabel}>Report filed</Text>
           <Text style={styles.rcTicket}>{ticketId}</Text>
         </View>
-        <Text style={styles.rcIcon}>{CATEGORY_ICONS[data.category] ?? '⚠️'}</Text>
+        <View style={styles.filedBadge}>
+          <View style={styles.statusDotGreen} />
+          <Text style={styles.filedBadgeText}>Pending</Text>
+        </View>
       </View>
 
       <View style={styles.rcBody}>
         <Text style={styles.rcCategory}>{data.category}</Text>
-        <View style={[styles.badge, { backgroundColor: sColor + '22', borderColor: sColor }]}>
-          <View style={[styles.badgeDot, { backgroundColor: sColor }]} />
-          <Text style={[styles.badgeText, { color: sColor }]}>{SEVERITY_LABELS[data.severity]?.toUpperCase()} SEVERITY</Text>
+        <View style={[styles.badge, { backgroundColor: sev.bg, borderColor: sev.border }]}>
+          <View style={[styles.badgeDot, { backgroundColor: sev.color }]} />
+          <Text style={[styles.badgeText, { color: sev.color }]}>{sev.label} severity</Text>
         </View>
-        <View style={styles.divider} />
-        <Text style={styles.rcSectionLabel}>ASSESSMENT</Text>
-        <Text style={styles.rcDescription}>{data.description}</Text>
+
         <View style={styles.divider} />
 
-        {/* Location on map */}
+        <Text style={styles.sectionLabel}>Assessment</Text>
+        <Text style={styles.rcDescription}>{data.description}</Text>
+
         {coords && (
           <>
-            <Text style={styles.rcSectionLabel}>PINNED LOCATION</Text>
+            <View style={styles.divider} />
+            <Text style={styles.sectionLabel}>Pinned location</Text>
             <MapView
               style={styles.resultMap}
               initialRegion={{
@@ -193,42 +238,48 @@ function ResultCard({ data, coords, gamification, onReset }) {
               scrollEnabled={false}
               zoomEnabled={false}
               mapType="standard"
-              userInterfaceStyle="dark"
+              userInterfaceStyle="light"
             >
-              <Marker coordinate={{ latitude: coords.latitude, longitude: coords.longitude }} pinColor={C.red} />
+              <Marker
+                coordinate={{ latitude: coords.latitude, longitude: coords.longitude }}
+                pinColor={C.red}
+              />
               <Circle
                 center={{ latitude: coords.latitude, longitude: coords.longitude }}
                 radius={40}
-                fillColor="rgba(255,71,87,0.12)"
+                fillColor="rgba(180,35,24,0.1)"
                 strokeColor={C.red}
                 strokeWidth={1}
               />
             </MapView>
-            <View style={styles.divider} />
           </>
         )}
 
+        <View style={styles.divider} />
+
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>SEVERITY</Text>
-            <Text style={[styles.metaValue, { color: sColor }]}>{data.severity} / 5</Text>
+            <Text style={styles.metaLabel}>Severity</Text>
+            <Text style={[styles.metaValue, { color: sev.color }]}>{data.severity} / 5</Text>
           </View>
           <View style={styles.metaSep} />
           <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>STATUS</Text>
-            <Text style={[styles.metaValue, { color: C.amber }]}>PENDING</Text>
+            <Text style={styles.metaLabel}>Status</Text>
+            <Text style={[styles.metaValue, { color: C.amber }]}>Pending</Text>
           </View>
           <View style={styles.metaSep} />
           <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>AI</Text>
-            <Text style={[styles.metaValue, { color: C.blueLight }]}>VERIFIED</Text>
+            <Text style={styles.metaLabel}>Review</Text>
+            <Text style={[styles.metaValue, { color: C.accent }]}>AI triaged</Text>
           </View>
         </View>
       </View>
 
-      <TouchableOpacity style={styles.anotherBtn} onPress={onReset} activeOpacity={0.8}>
-        <Text style={styles.anotherBtnText}>+ Report another issue</Text>
-      </TouchableOpacity>
+      <View style={styles.rcFooter}>
+        <TouchableOpacity style={styles.primaryBtn} onPress={onReset} activeOpacity={0.85}>
+          <Text style={styles.primaryBtnText}>Report another issue</Text>
+        </TouchableOpacity>
+      </View>
     </Animated.View>
   );
 }
@@ -268,55 +319,64 @@ function AuthScreen({ onAuthenticated }) {
 
   return (
     <SafeAreaView style={styles.authScreen}>
-      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
       <ScrollView contentContainerStyle={styles.authInner} keyboardShouldPersistTaps="handled">
-        <Text style={styles.permEmoji}>📍</Text>
-        <Text style={styles.permTitle}>CivicPulse</Text>
-        <Text style={styles.permSub}>
+        <View style={styles.authBrandRow}>
+          <BrandMark size={36} />
+          <Text style={styles.authTitle}>CivicPulse</Text>
+        </View>
+        <Text style={styles.authSub}>
           {mode === 'login'
-            ? 'Welcome back — log in to report issues and earn points.'
-            : 'Create an account to start reporting and earning points.'}
+            ? 'Sign in to report local issues and track your points.'
+            : 'Create an account to start reporting civic issues and earning points.'}
         </Text>
 
-        <View style={styles.authField}>
-          <Text style={styles.coordLabel}>USERNAME</Text>
-          <TextInput
-            style={styles.authInput}
-            value={username}
-            onChangeText={setUsername}
-            placeholder="e.g. jane_civic"
-            placeholderTextColor={C.textMuted}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-        <View style={styles.authField}>
-          <Text style={styles.coordLabel}>PASSWORD</Text>
-          <TextInput
-            style={styles.authInput}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="••••••••"
-            placeholderTextColor={C.textMuted}
-            secureTextEntry
-          />
-        </View>
+        <View style={styles.formCard}>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.inputLabel}>Username</Text>
+            <TextInput
+              style={styles.authInput}
+              value={username}
+              onChangeText={setUsername}
+              placeholder="e.g. jane_civic"
+              placeholderTextColor={C.textSubtle}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.inputLabel}>Password</Text>
+            <TextInput
+              style={styles.authInput}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Enter password"
+              placeholderTextColor={C.textSubtle}
+              secureTextEntry
+            />
+          </View>
 
-        {error ? <Text style={styles.authError}>{error}</Text> : null}
+          {error ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
 
-        <TouchableOpacity style={styles.grantBtn} onPress={submit} disabled={loading} activeOpacity={0.85}>
-          {loading
-            ? <ActivityIndicator size="small" color="#fff" />
-            : <Text style={styles.grantBtnText}>{mode === 'login' ? 'Log in' : 'Create account'}</Text>
-          }
-        </TouchableOpacity>
+          <TouchableOpacity style={styles.primaryBtn} onPress={submit} disabled={loading} activeOpacity={0.85}>
+            {loading
+              ? <ActivityIndicator size="small" color="#FFFFFF" />
+              : <Text style={styles.primaryBtnText}>{mode === 'login' ? 'Sign in' : 'Create account'}</Text>
+            }
+          </TouchableOpacity>
+        </View>
 
         <TouchableOpacity
           onPress={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
           disabled={loading}
+          style={styles.switchWrap}
         >
           <Text style={styles.authSwitch}>
-            {mode === 'login' ? "New here? Create an account" : 'Already have an account? Log in'}
+            {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Sign in'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -325,40 +385,63 @@ function AuthScreen({ onAuthenticated }) {
 }
 
 // ─── POINTS / STREAK CHIP ─────────────────────────────────────────────────────
-function PointsChip({ citizen, onLogout }) {
+function PointsChip({ citizen, onLogout, overCamera = false }) {
   if (!citizen) return null;
   return (
-    <TouchableOpacity style={styles.pointsChip} onPress={onLogout} activeOpacity={0.7}>
-      <Text style={styles.pointsChipPoints}>⭐ {citizen.points ?? 0}</Text>
+    <TouchableOpacity
+      style={[styles.pointsChip, overCamera && styles.pointsChipCamera]}
+      onPress={onLogout}
+      activeOpacity={0.75}
+    >
+      <Text style={[styles.pointsChipText, overCamera && { color: '#FFFFFF' }]}>
+        {citizen.points ?? 0} pts
+      </Text>
       {citizen.streak > 0 && (
-        <Text style={styles.pointsChipStreak}>🔥 {citizen.streak}</Text>
+        <>
+          <View style={[styles.chipSep, overCamera && { backgroundColor: 'rgba(255,255,255,0.35)' }]} />
+          <Text style={[styles.pointsChipStreak, overCamera && { color: '#FDE68A' }]}>
+            {citizen.streak}d
+          </Text>
+        </>
       )}
     </TouchableOpacity>
   );
 }
 
-
+// ─── PERMISSION SCREEN ───────────────────────────────────────────────────────
 function PermissionScreen({ onRequest }) {
   return (
     <SafeAreaView style={styles.permScreen}>
-      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
       <View style={styles.permInner}>
-        <Text style={styles.permEmoji}>📍</Text>
-        <Text style={styles.permTitle}>CivicPulse</Text>
-        <Text style={styles.permSub}>Community infrastructure, held accountable.</Text>
-        <View style={styles.permList}>
-          {['Camera — photograph the issue', 'Location — GPS-pin it to the map'].map(s => (
-            <View key={s} style={styles.permRow}>
-              <View style={styles.permDot} />
-              <Text style={styles.permRowText}>{s}</Text>
+        <View style={styles.authBrandRow}>
+          <BrandMark size={36} />
+          <Text style={styles.authTitle}>CivicPulse</Text>
+        </View>
+        <Text style={styles.authSub}>
+          Report local infrastructure problems with a photo and GPS location.
+        </Text>
+
+        <View style={styles.permCard}>
+          {[
+            { title: 'Camera access', desc: 'Capture a photo of the issue on site.' },
+            { title: 'Location access', desc: 'Pin the exact coordinates so crews can find it.' },
+          ].map((item, idx) => (
+            <View key={item.title} style={[styles.permRow, idx > 0 && styles.permRowBorder]}>
+              <View style={styles.permBullet} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.permItemTitle}>{item.title}</Text>
+                <Text style={styles.permItemDesc}>{item.desc}</Text>
+              </View>
             </View>
           ))}
         </View>
-        <TouchableOpacity style={styles.grantBtn} onPress={onRequest} activeOpacity={0.85}>
-          <Text style={styles.grantBtnText}>Enable & Continue</Text>
+
+        <TouchableOpacity style={styles.primaryBtn} onPress={onRequest} activeOpacity={0.85}>
+          <Text style={styles.primaryBtnText}>Allow access and continue</Text>
         </TouchableOpacity>
         <Text style={styles.permNote}>
-          Photos are sent for AI analysis. We never sell your data.
+          Photos are analyzed to categorize issues. We never sell your data.
         </Text>
       </View>
     </SafeAreaView>
@@ -368,17 +451,16 @@ function PermissionScreen({ onRequest }) {
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 export default function CitizenApp() {
   const [permission, requestPermission] = useCameraPermissions();
-  const [stage, setStage] = useState('camera'); // camera | preview | result
-  const [gpsCoords, setGpsCoords] = useState(null);
+  const [stage, setStage]               = useState('camera'); // camera | preview | result
+  const [gpsCoords, setGpsCoords]       = useState(null);
   const [capturedPhoto, setCapturedPhoto] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [loadingMsg, setLoadingMsg] = useState('');
-  const [result, setResult] = useState(null);
+  const [loading, setLoading]           = useState(false);
+  const [loadingMsg, setLoadingMsg]     = useState('');
+  const [result, setResult]             = useState(null);
   const [gamification, setGamification] = useState(null);
   const cameraRef = useRef(null);
 
-  // ── Citizen session ──────────────────────────────────────────────────────────
-  const [citizen, setCitizen] = useState(null);
+  const [citizen, setCitizen]               = useState(null);
   const [sessionChecked, setSessionChecked] = useState(false);
 
   useEffect(() => {
@@ -395,15 +477,18 @@ export default function CitizenApp() {
   }, []);
 
   const handleLogout = () => {
-    AsyncStorage.removeItem(SESSION_KEY).finally(() => setCitizen(null));
+    Alert.alert('Sign out', 'Do you want to sign out of your account?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: () => AsyncStorage.removeItem(SESSION_KEY).finally(() => setCitizen(null)),
+      },
+    ]);
   };
 
-  // Session still loading from storage → blank screen to avoid an auth-screen flash
   if (!sessionChecked) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-
-  // Not logged in → show login/register
   if (!citizen) return <AuthScreen onAuthenticated={setCitizen} />;
-
   if (!permission) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (!permission.granted) return <PermissionScreen onRequest={requestPermission} />;
 
@@ -424,7 +509,7 @@ export default function CitizenApp() {
       setCapturedPhoto(photo.base64);
       setStage('preview');
     } catch (e) {
-      alert(`Could not capture: ${e.message}`);
+      Alert.alert('Could not capture', e.message);
     } finally {
       setLoading(false);
       setLoadingMsg('');
@@ -439,7 +524,7 @@ export default function CitizenApp() {
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       setGpsCoords(loc.coords);
     } catch (e) {
-      alert(`GPS error: ${e.message}`);
+      Alert.alert('GPS error', e.message);
     } finally {
       setLoading(false);
       setLoadingMsg('');
@@ -449,7 +534,7 @@ export default function CitizenApp() {
   // Step 3: Send to backend
   const submitReport = async () => {
     setLoading(true);
-    setLoadingMsg('Running AI analysis…');
+    setLoadingMsg('Analyzing and filing report…');
     try {
       const response = await fetch(`${API_BASE}/api/report`, {
         method: 'POST',
@@ -466,8 +551,6 @@ export default function CitizenApp() {
       setResult(data);
       if (data.gamification) {
         setGamification(data.gamification);
-        // Keep the local citizen record (and saved session) in sync with the
-        // points/streak the server just awarded.
         const updated = {
           ...citizen,
           points: data.gamification.totalPoints,
@@ -479,7 +562,7 @@ export default function CitizenApp() {
       }
       setStage('result');
     } catch (e) {
-      alert(`Could not file report: ${e.message}`);
+      Alert.alert('Could not file report', e.message);
     } finally {
       setLoading(false);
       setLoadingMsg('');
@@ -496,74 +579,56 @@ export default function CitizenApp() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <StatusBar
+        barStyle={stage === 'camera' ? 'light-content' : 'dark-content'}
+        backgroundColor={stage === 'camera' ? '#000000' : C.bg}
+      />
 
       {/* ── CAMERA ── */}
       {stage === 'camera' && (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: '#000000' }}>
           <CameraView style={StyleSheet.absoluteFill} ref={cameraRef} />
-          <View style={styles.vignetteBottom} />
+          <View style={styles.cameraTopScrim} pointerEvents="none" />
+          <View style={styles.cameraBottomScrim} pointerEvents="none" />
 
-          {/* Top bar */}
-          <SafeAreaView style={styles.topBar}>
-            <Text style={styles.wordmark}>CIVICPULSE</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <PointsChip citizen={citizen} onLogout={handleLogout} />
-              <View style={styles.roleChip}>
-                <Text style={styles.roleChipText}>CITIZEN</Text>
-              </View>
+          <SafeAreaView style={styles.topBarCamera}>
+            <View style={styles.brandRow}>
+              <BrandMark size={24} light />
+              <Text style={styles.wordmarkLight}>CivicPulse</Text>
             </View>
+            <PointsChip citizen={citizen} onLogout={handleLogout} overCamera />
           </SafeAreaView>
-
-          {/* Crosshair corners */}
-          {[
-            { top: 80, left: 24 },
-            { top: 80, right: 24 },
-            { bottom: 200, left: 24 },
-            { bottom: 200, right: 24 },
-          ].map((pos, i) => (
-            <View key={i} style={[styles.corner,
-              pos.top   !== undefined ? { top: pos.top }      : { bottom: pos.bottom },
-              pos.left  !== undefined ? { left: pos.left }    : { right: pos.right },
-              pos.left  !== undefined ? styles.cornerBL : styles.cornerBR,
-              i < 2 ? styles.cornerTop : {},
-            ]} pointerEvents="none" />
-          ))}
 
           <View style={styles.bottomControls}>
             <Text style={styles.captureHint}>
-              {loading ? loadingMsg : 'Point at the issue and tap'}
+              {loading ? loadingMsg : 'Frame the issue clearly and tap to capture'}
             </Text>
-            <View style={styles.captureRing}>
-              <PulseRing active={!loading} />
-              <TouchableOpacity
-                style={[styles.captureBtn, loading && { backgroundColor: C.surfaceAlt }]}
-                onPress={snapAndPreview}
-                disabled={loading}
-                activeOpacity={0.85}
-              >
-                {loading
-                  ? <ActivityIndicator size="small" color={C.text} />
-                  : <View style={styles.innerDot} />
-                }
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.captureSubhint}>GPS + AI-verified report</Text>
+            <TouchableOpacity
+              style={styles.shutterOuter}
+              onPress={snapAndPreview}
+              disabled={loading}
+              activeOpacity={0.85}
+            >
+              <View style={[styles.shutterInner, loading && { backgroundColor: 'rgba(255,255,255,0.6)' }]}>
+                {loading && <ActivityIndicator size="small" color={C.accent} />}
+              </View>
+            </TouchableOpacity>
+            <Text style={styles.captureSubhint}>GPS location captured automatically</Text>
           </View>
         </View>
       )}
 
       {/* ── GPS PREVIEW ── */}
       {stage === 'preview' && gpsCoords && (
-        <SafeAreaView style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
           <View style={styles.topBar}>
-            <TouchableOpacity onPress={reset}>
-              <Text style={[styles.wordmark, { fontSize: 13, color: C.textMuted }]}>← Retake</Text>
+            <TouchableOpacity onPress={reset} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text style={styles.backText}>Retake</Text>
             </TouchableOpacity>
-            <Text style={styles.wordmark}>CIVICPULSE</Text>
-            <View style={{ width: 60 }} />
+            <Text style={styles.headerTitle}>Review location</Text>
+            <View style={{ width: 52 }} />
           </View>
-          <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8 }}>
+          <ScrollView contentContainerStyle={styles.scrollContent}>
             <LocationPreview
               coords={gpsCoords}
               onConfirm={submitReport}
@@ -571,8 +636,8 @@ export default function CitizenApp() {
               loading={loading}
             />
             {loading && (
-              <View style={styles.loadingOverlay}>
-                <ActivityIndicator size="large" color={C.blue} />
+              <View style={styles.loadingRow}>
+                <ActivityIndicator size="small" color={C.accent} />
                 <Text style={styles.loadingText}>{loadingMsg}</Text>
               </View>
             )}
@@ -582,15 +647,15 @@ export default function CitizenApp() {
 
       {/* ── RESULT ── */}
       {stage === 'result' && result && (
-        <SafeAreaView style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
           <View style={styles.topBar}>
-            <Text style={styles.wordmark}>CIVICPULSE</Text>
-            <View style={styles.liveChip}>
-              <View style={styles.liveDot} />
-              <Text style={styles.liveText}>FILED</Text>
+            <View style={styles.brandRow}>
+              <BrandMark size={22} />
+              <Text style={styles.wordmark}>CivicPulse</Text>
             </View>
+            <PointsChip citizen={citizen} onLogout={handleLogout} />
           </View>
-          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+          <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 40 }]}>
             <ResultCard data={result} coords={gpsCoords} gamification={gamification} onReset={reset} />
           </ScrollView>
         </SafeAreaView>
@@ -601,131 +666,271 @@ export default function CitizenApp() {
 
 // ─── STYLES ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  // Auth (login / register)
-  authScreen: { flex: 1, backgroundColor: C.bg },
-  authInner:  { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  authField:  { width: '100%', marginBottom: 14 },
+  scrollContent: { padding: 16, paddingTop: 14 },
+  brandRow:      { flexDirection: 'row', alignItems: 'center', gap: 8 },
+
+  // Auth & Permission shared
+  authScreen:   { flex: 1, backgroundColor: C.bg },
+  authInner:    { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  authBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10, justifyContent: 'center' },
+  authTitle:    { fontSize: 26, fontWeight: '700', color: C.text, letterSpacing: -0.5 },
+  authSub:      { fontSize: 14, color: C.textMuted, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
+  formCard: {
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: 20,
+    shadowColor: '#1B1C1A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  fieldGroup:  { marginBottom: 14 },
+  inputLabel:  { fontSize: 13, fontWeight: '600', color: C.text, marginBottom: 6 },
   authInput: {
-    width: '100%', backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border,
-    paddingHorizontal: 14, paddingVertical: 12, color: C.text, fontSize: 15, marginTop: 6,
+    backgroundColor: C.surface,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: C.borderStrong,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    color: C.text,
+    fontSize: 15,
   },
-  authError:  { color: C.red, fontSize: 13, marginBottom: 12, textAlign: 'center' },
-  authSwitch: { color: C.blueLight, fontSize: 13, fontWeight: '600', marginTop: 18, textAlign: 'center' },
-
-  // Points chip (camera/preview/result top bars)
-  pointsChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: 'rgba(0,0,0,0.4)', borderColor: C.border, borderWidth: 1,
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20,
+  errorBox: {
+    backgroundColor: C.redSoft,
+    borderWidth: 1,
+    borderColor: C.redBorder,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 14,
   },
-  pointsChipPoints: { color: C.amber, fontSize: 12, fontWeight: '700' },
-  pointsChipStreak: { color: '#FF6D00', fontSize: 12, fontWeight: '700' },
+  errorText:   { color: C.red, fontSize: 13, fontWeight: '500' },
+  switchWrap:  { paddingVertical: 18, alignItems: 'center' },
+  authSwitch:  { color: C.accent, fontSize: 14, fontWeight: '600' },
 
-  // Points-earned banner on the result card
-  pointsBanner: {
-    backgroundColor: C.amber + '22', borderBottomWidth: 1, borderBottomColor: C.amber,
-    paddingVertical: 14, alignItems: 'center',
-  },
-  pointsBannerMain: { color: C.amber, fontSize: 20, fontWeight: '800', letterSpacing: 0.5 },
-  pointsBannerSub:  { color: C.text, fontSize: 12, marginTop: 2, opacity: 0.85 },
-
-  // Permission
   permScreen: { flex: 1, backgroundColor: C.bg },
-  permInner:  { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  permEmoji:  { fontSize: 48, marginBottom: 16 },
-  permTitle:  { fontSize: 32, fontWeight: '900', color: C.text, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 8 },
-  permSub:    { fontSize: 14, color: C.textMuted, textAlign: 'center', lineHeight: 20, marginBottom: 32 },
-  permList:   { width: '100%', marginBottom: 36 },
-  permRow:    { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  permDot:    { width: 6, height: 6, borderRadius: 3, backgroundColor: C.blue, marginRight: 12 },
-  permRowText:{ color: C.text, fontSize: 14 },
-  grantBtn:   { width: '100%', backgroundColor: C.blue, paddingVertical: 16, borderRadius: 12, alignItems: 'center', marginBottom: 16 },
-  grantBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  permNote:   { color: C.textMuted, fontSize: 11, textAlign: 'center', lineHeight: 16 },
+  permInner:  { flex: 1, justifyContent: 'center', padding: 24 },
+  permCard: {
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    marginBottom: 20,
+    overflow: 'hidden',
+  },
+  permRow:       { flexDirection: 'row', alignItems: 'flex-start', padding: 16, gap: 12 },
+  permRowBorder: { borderTopWidth: 1, borderTopColor: C.border },
+  permBullet:    { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent, marginTop: 6 },
+  permItemTitle: { fontSize: 14, fontWeight: '600', color: C.text, marginBottom: 2 },
+  permItemDesc:  { fontSize: 13, color: C.textMuted, lineHeight: 18 },
+  permNote:      { color: C.textSubtle, fontSize: 12, textAlign: 'center', lineHeight: 17, marginTop: 14 },
+
+  // Buttons
+  primaryBtn: {
+    backgroundColor: C.accent,
+    paddingVertical: 13,
+    paddingHorizontal: 18,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnFlex: {
+    flex: 1.4,
+    backgroundColor: C.accent,
+    paddingVertical: 13,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+  secondaryBtn: {
+    flex: 1,
+    backgroundColor: C.surface,
+    paddingVertical: 13,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: C.borderStrong,
+  },
+  secondaryBtnText: { color: C.text, fontWeight: '600', fontSize: 14 },
 
   // Top bar
   topBar: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingVertical: 14,
-    backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.border,
-    paddingTop: Platform.OS === 'android' ? 44 : 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingTop: Platform.OS === 'android' ? 42 : 12,
+    backgroundColor: C.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
   },
-  wordmark: { fontSize: 14, fontWeight: '900', color: C.text, letterSpacing: 3 },
-  roleChip: {
-    backgroundColor: C.blue + '22', borderColor: C.blue, borderWidth: 1,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
+  topBarCamera: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    paddingTop: Platform.OS === 'android' ? 42 : 12,
   },
-  roleChipText: { color: C.blue, fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
-  liveChip: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: C.green + '22', borderColor: C.green, borderWidth: 1,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
+  wordmark:      { fontSize: 16, fontWeight: '700', color: C.text, letterSpacing: -0.3 },
+  wordmarkLight: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', letterSpacing: -0.3 },
+  headerTitle:   { fontSize: 15, fontWeight: '600', color: C.text },
+  backText:      { fontSize: 14, fontWeight: '600', color: C.accent },
+
+  // Points chip
+  pointsChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: C.surfaceAlt,
+    borderColor: C.border,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.green, marginRight: 5 },
-  liveText: { color: C.green, fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
+  pointsChipCamera: {
+    backgroundColor: 'rgba(20,22,20,0.52)',
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  pointsChipText:   { color: C.text, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  pointsChipStreak: { color: C.orange, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  chipSep:          { width: 1, height: 12, backgroundColor: C.borderStrong },
 
   // Camera
-  vignetteBottom: {
-    position: 'absolute', bottom: 0, left: 0, right: 0, height: 200,
-    backgroundColor: 'rgba(10,22,40,0.8)',
+  cameraTopScrim: {
+    position: 'absolute', top: 0, left: 0, right: 0, height: 120,
+    backgroundColor: 'rgba(0,0,0,0.34)',
   },
-  corner: { position: 'absolute', width: 24, height: 24, borderColor: 'rgba(69,136,255,0.8)', borderWidth: 0 },
-  cornerBL: { borderLeftWidth: 2, borderBottomWidth: 2 },
-  cornerBR: { borderRightWidth: 2, borderBottomWidth: 2 },
-  cornerTop: { borderBottomWidth: 0, borderTopWidth: 2 },
-  bottomControls: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center', paddingBottom: 44, paddingTop: 16 },
-  captureHint: { color: C.text, fontSize: 13, marginBottom: 20, opacity: 0.85 },
-  captureRing: { width: 80, height: 80, justifyContent: 'center', alignItems: 'center' },
-  pulseRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 2 },
-  captureBtn: {
-    width: 68, height: 68, borderRadius: 34, backgroundColor: C.blue,
-    justifyContent: 'center', alignItems: 'center',
-    shadowColor: C.blue, shadowOpacity: 0.5, shadowRadius: 12, elevation: 10,
+  cameraBottomScrim: {
+    position: 'absolute', bottom: 0, left: 0, right: 0, height: 210,
+    backgroundColor: 'rgba(0,0,0,0.48)',
   },
-  innerDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff' },
-  captureSubhint: { color: C.textMuted, fontSize: 10, letterSpacing: 1.5, marginTop: 14, textTransform: 'uppercase' },
+  bottomControls: {
+    position: 'absolute',
+    bottom: 0, left: 0, right: 0,
+    alignItems: 'center',
+    paddingBottom: Platform.OS === 'ios' ? 42 : 34,
+    paddingTop: 16,
+  },
+  captureHint: { color: '#FFFFFF', fontSize: 14, fontWeight: '500', marginBottom: 20, textAlign: 'center', paddingHorizontal: 24 },
+  shutterOuter: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 3.5,
+    borderColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 4,
+  },
+  shutterInner: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  captureSubhint: { color: 'rgba(255,255,255,0.78)', fontSize: 12, marginTop: 14 },
 
-  // Location preview
-  locationPreview: { backgroundColor: C.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
-  lpHeader: { flexDirection: 'row', alignItems: 'center', padding: 16, backgroundColor: C.surfaceAlt, borderBottomWidth: 1, borderBottomColor: C.border },
-  lpDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.green, marginRight: 10 },
-  lpHeaderText: { fontSize: 11, fontWeight: '700', color: C.green, letterSpacing: 2 },
-  miniMap: { height: 180, width: '100%' },
-  coordRow: { flexDirection: 'row', padding: 16 },
-  coordItem: { flex: 1, alignItems: 'center' },
-  coordSep: { width: 1, backgroundColor: C.border, height: '100%' },
-  coordLabel: { fontSize: 9, color: C.textMuted, letterSpacing: 1.5, fontWeight: '700', marginBottom: 4 },
-  coordValue: { fontSize: 13, color: C.text, fontWeight: '600' },
-  lpActions: { flexDirection: 'row', padding: 16, gap: 12 },
-  lpRetryBtn: { flex: 1, padding: 14, backgroundColor: C.surfaceAlt, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: C.border },
-  lpRetryText: { color: C.textMuted, fontWeight: '600', fontSize: 14 },
-  lpConfirmBtn: { flex: 2, padding: 14, backgroundColor: C.blue, borderRadius: 10, alignItems: 'center' },
-  lpConfirmText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-
-  // Loading overlay
-  loadingOverlay: { marginTop: 20, alignItems: 'center', gap: 12 },
-  loadingText: { color: C.textMuted, fontSize: 13 },
+  // Cards (Location Preview & Result)
+  card: {
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: C.border,
+    shadowColor: '#1B1C1A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  cardHeaderTitle: { fontSize: 14, fontWeight: '600', color: C.text },
+  statusDotGreen:  { width: 7, height: 7, borderRadius: 3.5, backgroundColor: C.green },
+  miniMap:         { height: 220, width: '100%' },
+  coordRow:        { flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: C.border },
+  coordItem:       { flex: 1, alignItems: 'center' },
+  coordSep:        { width: 1, backgroundColor: C.border },
+  coordLabel:      { fontSize: 11, color: C.textMuted, fontWeight: '500', marginBottom: 2 },
+  coordValue:      { fontSize: 13, color: C.text, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  lpActions:       { flexDirection: 'row', padding: 16, gap: 10 },
+  loadingRow:      { marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  loadingText:     { color: C.textMuted, fontSize: 13, fontWeight: '500' },
 
   // Result card
-  resultCard: { backgroundColor: C.surface, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: C.border },
-  rcHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20 },
-  rcLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 9, letterSpacing: 2, fontWeight: '700' },
-  rcTicket: { color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: 1 },
-  rcIcon: { fontSize: 36 },
-  rcBody: { padding: 24 },
-  rcCategory: { fontSize: 28, fontWeight: '800', color: C.text, marginBottom: 12 },
-  badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5, marginBottom: 4 },
-  badgeDot: { width: 6, height: 6, borderRadius: 3, marginRight: 7 },
-  badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5 },
-  divider: { height: 1, backgroundColor: C.border, marginVertical: 20 },
-  rcSectionLabel: { fontSize: 9, fontWeight: '700', color: C.textMuted, letterSpacing: 2, marginBottom: 8 },
-  rcDescription: { fontSize: 15, color: C.text, lineHeight: 22 },
-  resultMap: { height: 160, borderRadius: 10, overflow: 'hidden', marginTop: 8 },
-  metaRow: { flexDirection: 'row', alignItems: 'center' },
-  metaItem: { flex: 1, alignItems: 'center' },
-  metaSep: { width: 1, height: 32, backgroundColor: C.border },
-  metaLabel: { fontSize: 9, color: C.textMuted, letterSpacing: 1.5, fontWeight: '700', marginBottom: 4 },
-  metaValue: { fontSize: 15, fontWeight: '800' },
-  anotherBtn: { margin: 20, marginTop: 4, backgroundColor: C.surfaceAlt, borderRadius: 12, paddingVertical: 16, alignItems: 'center', borderWidth: 1, borderColor: C.border },
-  anotherBtnText: { color: C.blueLight, fontWeight: '700', fontSize: 14, letterSpacing: 0.5 },
+  pointsBanner: {
+    backgroundColor: C.amberSoft,
+    borderBottomWidth: 1,
+    borderBottomColor: C.amberBorder,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
+  pointsBannerMain: { color: C.amber, fontSize: 15, fontWeight: '700' },
+  pointsBannerSub:  { color: C.textMuted, fontSize: 12, marginTop: 2 },
+  rcHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+    backgroundColor: C.surfaceAlt,
+  },
+  rcLabel:  { color: C.textMuted, fontSize: 11, fontWeight: '500', marginBottom: 2 },
+  rcTicket: { color: C.text, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  filedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: C.greenSoft,
+    borderWidth: 1,
+    borderColor: C.greenBorder,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  filedBadgeText: { fontSize: 12, fontWeight: '600', color: C.green },
+  rcBody:         { padding: 18 },
+  rcCategory:     { fontSize: 24, fontWeight: '700', color: C.text, letterSpacing: -0.4, marginBottom: 8 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  badgeDot:      { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
+  badgeText:     { fontSize: 12, fontWeight: '600' },
+  divider:       { height: 1, backgroundColor: C.border, marginVertical: 16 },
+  sectionLabel:  { fontSize: 12, fontWeight: '600', color: C.textMuted, marginBottom: 6 },
+  rcDescription: { fontSize: 14, color: C.text, lineHeight: 21 },
+  resultMap:     { height: 160, borderRadius: 8, overflow: 'hidden', marginTop: 4 },
+  metaRow:       { flexDirection: 'row', alignItems: 'center' },
+  metaItem:      { flex: 1, alignItems: 'center' },
+  metaSep:       { width: 1, height: 28, backgroundColor: C.border },
+  metaLabel:     { fontSize: 11, color: C.textMuted, fontWeight: '500', marginBottom: 2 },
+  metaValue:     { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rcFooter:      { padding: 16, paddingTop: 0 },
 });
